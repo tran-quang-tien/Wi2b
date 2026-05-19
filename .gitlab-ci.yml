@@ -32,6 +32,9 @@ variables:
   interruptible: true
   script:
     - cp .env.example .env
+    - sed -i "s|DB_NAME=.*|DB_NAME=$DB_NAME|" .env
+    - sed -i "s|DB_USER=.*|DB_USER=$DB_USER|" .env
+    - sed -i "s|DB_PASSWORD=.*|DB_PASSWORD=$DB_PASSWORD|" .env
     - sed -i "s|POSTGRES_DB=.*|POSTGRES_DB=$DB_NAME|" .env
     - sed -i "s|POSTGRES_USER=.*|POSTGRES_USER=$DB_USER|" .env
     - sed -i "s|POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$DB_PASSWORD|" .env
