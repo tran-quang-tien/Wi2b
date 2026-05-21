@@ -1,0 +1,218 @@
+.page {
+  padding: 36px 0 16px;
+}
+
+.layout {
+  width: 100%;
+  max-width: 998px;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.pageTitle {
+  color: #303030;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 36px;
+  margin: 0;
+}
+
+.toolbarButton:focus-visible,
+.variableButton:focus-visible {
+  outline: 2px solid #0f62fe;
+  outline-offset: 2px;
+}
+
+.contentGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 292px;
+  gap: 12px;
+  align-items: start;
+}
+
+.formCard,
+.variablePanel {
+  display: flex;
+  flex-direction: column;
+}
+
+.sectionLabel,
+.variablesTitle {
+  color: #303030;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  margin: 0 0 12px;
+}
+
+.fieldGroup {
+  margin-bottom: 12px;
+}
+
+.fieldGroup:last-child {
+  margin-bottom: 0;
+}
+
+.fieldLabelRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.fieldLabel {
+  display: inline-block;
+  color: #303030;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  margin: 0 0 6px;
+}
+
+.editorShell {
+  border: 1px solid #c9cccf;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.editorShell:focus-within {
+  border-color: #8c9196;
+  box-shadow: 0 0 0 1px #8c9196;
+}
+
+.editorShellError {
+  border-color: #d72c0d;
+  background: #fff1f1;
+}
+
+.fieldHint,
+.variablesDescription,
+.variableListItem {
+  color: #616161;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.fieldHint {
+  margin: 6px 0 0;
+}
+
+.editorShell {
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  border-bottom: 1px solid #ececec;
+  min-height: 24px;
+  padding: 0 7px;
+}
+
+.toolbarButton {
+  border: 0;
+  background: transparent;
+  color: #616161;
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 14px;
+  min-width: 18px;
+  padding: 1px 2px;
+}
+
+.toolbarButton:hover {
+  color: #303030;
+}
+
+.editorInput {
+  border: 0;
+  color: #303030;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 17px;
+  min-height: 116px;
+  outline: none;
+  padding: 10px 8px;
+  resize: none;
+  width: 100%;
+}
+
+.validationMessage {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: #d72c0d;
+  font-size: 11px;
+  line-height: 16px;
+  margin: 6px 0 0;
+}
+
+.validationIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.variablesDescription {
+  margin: 0 0 14px;
+}
+
+.variableGroup {
+  margin-bottom: 16px;
+}
+
+.variableGroup:last-child {
+  margin-bottom: 0;
+}
+
+.variableGroupTitle {
+  color: #303030;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  margin: 0 0 8px;
+}
+
+.variableList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: disc;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.variableListItem {
+  color: #303030;
+}
+
+.variableButton {
+  border: 0;
+  background: transparent;
+  color: #303030;
+  cursor: pointer;
+  font: inherit;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+@media (max-width: 960px) {
+  .contentGrid {
+    grid-template-columns: 1fr;
+  }
+}

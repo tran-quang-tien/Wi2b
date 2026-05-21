@@ -1,0 +1,45 @@
+.page {
+  padding: 22px 28px 0;
+}
+
+.layout {
+  width: 100%;
+  max-width: 998px;
+}
+
+.title {
+  margin: 0;
+  color: #303030;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 38px;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.tabLink {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #303030;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  margin: 0;
+  padding: 6px 10px;
+  text-decoration: none;
+}
+
+.tabLinkActive {
+  background: #e9e9ea;
+}
+
+.content {
+  margin-top: 24px;
+}

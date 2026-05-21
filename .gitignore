@@ -34,3 +34,8 @@ database.sqlite
 .cursor/
 .gemini/
 .mcp.json
+docs
+AGENTS.md
+
+# Local .toml config files
+shopify.app.wi2b.toml
