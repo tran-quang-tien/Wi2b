@@ -17,7 +17,7 @@ import type {
 import {
   getRegistrationById,
   updateRegistration,
-} from "../models/customer-registration.server";
+} from "../models2/customer-registration.server";
 import { authenticate } from "../shopify.server";
 
 type LoaderData = {

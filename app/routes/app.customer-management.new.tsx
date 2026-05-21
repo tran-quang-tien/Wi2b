@@ -11,7 +11,7 @@ import {
   type RegistrationFormErrors,
   type RegistrationFormValues,
 } from "../components2/customer-management2/types";
-import { createRegistration } from "../models/customer-registration.server";
+import { createRegistration } from "../models2/customer-registration.server";
 import { authenticate } from "../shopify.server";
 
 type ActionData = {

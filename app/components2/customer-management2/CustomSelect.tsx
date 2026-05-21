@@ -48,6 +48,10 @@ export function CustomSelect({
       return;
     }
 
+    if (typeof document === "undefined") {
+      return;
+    }
+
     const handlePointerDown = (event: MouseEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {
         setIsOpen(false);

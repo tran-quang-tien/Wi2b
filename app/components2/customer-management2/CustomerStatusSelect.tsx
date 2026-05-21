@@ -70,6 +70,10 @@ export function CustomerStatusSelect({
       return;
     }
 
+    if (typeof window === "undefined") {
+      return;
+    }
+
     const updateMenuPosition = () => {
       const rect = rootRef.current?.getBoundingClientRect();
 
@@ -104,6 +108,10 @@ export function CustomerStatusSelect({
 
   useEffect(() => {
     if (!isOpen) {
+      return;
+    }
+
+    if (typeof document === "undefined") {
       return;
     }
 
@@ -149,7 +157,7 @@ export function CustomerStatusSelect({
         <span className="status-select-value">{labels[value]}</span>
         <ChevronIcon />
       </button>
-      {isOpen && menuStyle
+      {isOpen && menuStyle && typeof document !== "undefined"
         ? createPortal(
             <div
               ref={menuRef}

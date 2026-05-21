@@ -88,6 +88,10 @@ export function CustomerSortPopover({
       return;
     }
 
+    if (typeof document === "undefined") {
+      return;
+    }
+
     const handlePointerDown = (event: MouseEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {
         onToggle();

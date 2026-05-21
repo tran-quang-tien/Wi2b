@@ -29,6 +29,10 @@ export function CustomerModal({
   onSave: (values: RegistrationFormValues) => void;
 }) {
   useEffect(() => {
+    if (typeof document === "undefined") {
+      return;
+    }
+
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();

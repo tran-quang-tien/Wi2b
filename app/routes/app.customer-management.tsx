@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type {
   ActionFunctionArgs,
   LoaderFunctionArgs,
@@ -25,21 +25,18 @@ import { CustomerStatusTabs } from "../components2/customer-management2/Customer
 import { CustomerTable } from "../components2/customer-management2/CustomerTable";
 import {
   EMPTY_REGISTRATION_FORM,
-  PAGE_SIZE,
   type RegistrationFormValues,
   type RegistrationRecord,
   type RegistrationStatus,
-  type SortBy,
-  type SortDirection,
-  type StatusFilter,
 } from "../components2/customer-management2/types";
+import { useCustomerManagementState } from "../components2/customer-management2/useCustomerManagementState";
 import {
   bulkUpdateRegistrationStatus,
   deleteRegistrationFromApp,
   deleteRegistrationsFromApp,
   listRegistrations,
   updateRegistrationStatus,
-} from "../models/customer-registration.server";
+} from "../models2/customer-registration.server";
 import { authenticate } from "../shopify.server";
 
 type ActionData = {
@@ -196,24 +193,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   });
 };
 
-function sortCustomers(
-  customers: RegistrationRecord[],
-  sortBy: SortBy,
-  sortDirection: SortDirection,
-) {
-  const sorted = [...customers].sort((left, right) => {
-    if (sortBy === "NAME") {
-      return left.name.localeCompare(right.name);
-    }
-
-    return (
-      new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime()
-    );
-  });
-
-  return sortDirection === "ASC" ? sorted : sorted.reverse();
-}
-
 function toFormValues(customer: RegistrationRecord | null): RegistrationFormValues {
   if (!customer) {
     return EMPTY_REGISTRATION_FORM;
@@ -240,47 +219,47 @@ export default function CustomerManagementPage() {
   const shopify = useAppBridge();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-
-  const [customers, setCustomers] = useState<RegistrationRecord[]>(registrations);
-  const [modalMode, setModalMode] = useState<"add" | "edit" | null>(null);
-  const [selectedCustomer, setSelectedCustomer] = useState<RegistrationRecord | null>(
-    null,
-  );
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [sortBy, setSortBy] = useState<SortBy>("CREATED");
-  const [sortDirection, setSortDirection] = useState<SortDirection>("DESC");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [deleteTarget, setDeleteTarget] = useState<RegistrationRecord | null>(
-    null,
-  );
-  const [page, setPage] = useState(1);
-  const [isSortOpen, setIsSortOpen] = useState(false);
   const handledRequestId = useRef<string | null>(null);
   const handledToastParam = useRef<string | null>(null);
-
-  useEffect(() => {
-    setSelectedIds((current) =>
-      current.filter((id) =>
-        customers.some((registration) => registration.id === id),
-      ),
-    );
-  }, [customers]);
-
-  useEffect(() => {
-    if (!selectedCustomer) {
-      return;
-    }
-
-    const nextSelectedCustomer =
-      customers.find((customer) => customer.id === selectedCustomer.id) ?? null;
-    setSelectedCustomer(nextSelectedCustomer);
-  }, [customers, selectedCustomer]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [statusFilter, searchQuery, sortBy, sortDirection]);
+  const {
+    customers,
+    currentPage,
+    deleteSelectedCount,
+    deleteTarget,
+    handleBulkStatusUpdate,
+    handleDeleteFromApp,
+    handleSortChange,
+    handleStatusChange,
+    handleSubmitAdd,
+    handleSubmitEdit,
+    handleToggleAllOnPage,
+    handleToggleSelection,
+    isSearchOpen,
+    isSortOpen,
+    modalMode,
+    openAddModal,
+    openBulkDeleteModal,
+    openDeleteModal,
+    openEditModal,
+    pageCount,
+    paginatedCustomers,
+    searchQuery,
+    selectedCount,
+    selectedCustomer,
+    selectedIds,
+    setIsSearchOpen,
+    setIsSortOpen,
+    setPage,
+    setSearchQuery,
+    setStatusFilter,
+    sortBy,
+    sortDirection,
+    statusFilter,
+    closeDeleteModal,
+    closeModal,
+    closeSearch,
+    clearSelection,
+  } = useCustomerManagementState(registrations);
 
   useEffect(() => {
     const toastType = searchParams.get("toast");
@@ -326,161 +305,22 @@ export default function CustomerManagementPage() {
     }
 
     if (data.clearSelection) {
-      setSelectedIds([]);
+      clearSelection();
     }
 
     if (data.closeDeleteModal) {
-      setDeleteTarget(null);
+      closeDeleteModal();
     }
-  }, [mutationFetcher.data, mutationFetcher.state, revalidator, shopify]);
-
-  const filteredCustomers = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLowerCase();
-
-    return customers.filter((customer) => {
-      const matchesStatus =
-        statusFilter === "ALL" || customer.status === statusFilter;
-
-      const matchesSearch =
-        !normalizedQuery ||
-        customer.name.toLowerCase().includes(normalizedQuery) ||
-        customer.email.toLowerCase().includes(normalizedQuery);
-
-      return matchesStatus && matchesSearch;
-    });
-  }, [customers, searchQuery, statusFilter]);
-
-  const sortedCustomers = useMemo(
-    () => sortCustomers(filteredCustomers, sortBy, sortDirection),
-    [filteredCustomers, sortBy, sortDirection],
-  );
-
-  const pageCount = Math.max(1, Math.ceil(sortedCustomers.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount);
-
-  const paginatedCustomers = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return sortedCustomers.slice(start, start + PAGE_SIZE);
-  }, [currentPage, sortedCustomers]);
+  }, [
+    clearSelection,
+    closeDeleteModal,
+    mutationFetcher.data,
+    mutationFetcher.state,
+    revalidator,
+    shopify,
+  ]);
 
   const isMutating = mutationFetcher.state !== "idle";
-
-  const handleToggleSelection = (id: string) => {
-    setSelectedIds((current) =>
-      current.includes(id)
-        ? current.filter((currentId) => currentId !== id)
-        : [...current, id],
-    );
-  };
-
-  const handleToggleAllOnPage = () => {
-    const visibleIds = paginatedCustomers.map((customer) => customer.id);
-    const everyVisibleSelected = visibleIds.every((id) => selectedIds.includes(id));
-
-    setSelectedIds((current) => {
-      if (everyVisibleSelected) {
-        return current.filter((id) => !visibleIds.includes(id));
-      }
-
-      return [...new Set([...current, ...visibleIds])];
-    });
-  };
-
-  const selectedCount = selectedIds.length;
-  const deleteSelectedCount =
-    deleteTarget?.id === "bulk-selection" ? selectedCount : 0;
-
-  const handleAdd = () => {
-    setSelectedCustomer(null);
-    setModalMode("add");
-  };
-
-  const handleEdit = (customer: RegistrationRecord) => {
-    setSelectedCustomer(customer);
-    setModalMode("edit");
-  };
-
-  const handleCloseModal = () => {
-    setModalMode(null);
-    setSelectedCustomer(null);
-  };
-
-  const handleSubmitAdd = (values: RegistrationFormValues) => {
-    const nextCustomer: RegistrationRecord = {
-      id: `reg-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      status: "PENDING",
-      ...values,
-    };
-
-    setCustomers((current) => [nextCustomer, ...current]);
-    handleCloseModal();
-    shopify.toast.show("Registration created.");
-  };
-
-  const handleSubmitEdit = (values: RegistrationFormValues) => {
-    if (!selectedCustomer) {
-      return;
-    }
-
-    setCustomers((current) =>
-      current.map((customer) =>
-        customer.id === selectedCustomer.id
-          ? { ...customer, ...values }
-          : customer,
-      ),
-    );
-    handleCloseModal();
-    shopify.toast.show("Registration updated.");
-  };
-
-  const handleStatusChange = (id: string, status: RegistrationStatus) => {
-    setCustomers((current) =>
-      current.map((customer) =>
-        customer.id === id ? { ...customer, status } : customer,
-      ),
-    );
-    shopify.toast.show("Registration status updated.");
-  };
-
-  const handleBulkStatusUpdate = (status: RegistrationStatus, message: string) => {
-    if (!selectedIds.length) {
-      return;
-    }
-
-    const selected = new Set(selectedIds);
-
-    setCustomers((current) =>
-      current.map((customer) =>
-        selected.has(customer.id) ? { ...customer, status } : customer,
-      ),
-    );
-    setSelectedIds([]);
-    shopify.toast.show(message);
-  };
-
-  const handleDeleteFromApp = () => {
-    if (!deleteTarget) {
-      return;
-    }
-
-    if (deleteTarget.id === "bulk-selection") {
-      const selected = new Set(selectedIds);
-      setCustomers((current) =>
-        current.filter((customer) => !selected.has(customer.id)),
-      );
-      setSelectedIds([]);
-      setDeleteTarget(null);
-      shopify.toast.show("Selected registrations deleted from the app.");
-      return;
-    }
-
-    setCustomers((current) =>
-      current.filter((customer) => customer.id !== deleteTarget.id),
-    );
-    setDeleteTarget(null);
-    shopify.toast.show("Registration deleted from the app.");
-  };
 
   return (
     <s-page>
@@ -490,7 +330,7 @@ export default function CustomerManagementPage() {
         <div className="customer-management-topbar">
           <CustomerManagementTabs />
           <div className="customer-add-button">
-            <s-button variant="primary" onClick={handleAdd}>
+            <s-button variant="primary" onClick={openAddModal}>
               Add customer
             </s-button>
           </div>
@@ -505,21 +345,14 @@ export default function CustomerManagementPage() {
                 <CustomerSearchBar
                   value={searchQuery}
                   onChange={setSearchQuery}
-                  onCancel={() => {
-                    setIsSearchOpen(false);
-                    setSearchQuery("");
-                  }}
+                  onCancel={closeSearch}
                 />
                 <CustomerSortPopover
                   isOpen={isSortOpen}
                   sortBy={sortBy}
                   sortDirection={sortDirection}
                   onToggle={() => setIsSortOpen((current) => !current)}
-                  onChange={({ sortBy: nextSortBy, sortDirection: nextSortDirection }) => {
-                    setSortBy(nextSortBy);
-                    setSortDirection(nextSortDirection);
-                    setIsSortOpen(false);
-                  }}
+                  onChange={handleSortChange}
                 />
               </div>
             ) : (
@@ -528,7 +361,7 @@ export default function CustomerManagementPage() {
                   <CustomerStatusTabs
                     activeFilter={statusFilter}
                     customers={customers}
-                    onChange={(filter) => setStatusFilter(filter)}
+                    onChange={setStatusFilter}
                   />
                 </div>
                 <div className="customer-filter-actions">
@@ -538,11 +371,7 @@ export default function CustomerManagementPage() {
                     sortBy={sortBy}
                     sortDirection={sortDirection}
                     onToggle={() => setIsSortOpen((current) => !current)}
-                    onChange={({ sortBy: nextSortBy, sortDirection: nextSortDirection }) => {
-                      setSortBy(nextSortBy);
-                      setSortDirection(nextSortDirection);
-                      setIsSortOpen(false);
-                    }}
+                    onChange={handleSortChange}
                   />
                 </div>
               </div>
@@ -557,38 +386,21 @@ export default function CustomerManagementPage() {
               isSubmitting={isMutating}
               onToggleSelection={handleToggleSelection}
               onToggleAll={handleToggleAllOnPage}
-              onStatusChange={handleStatusChange}
-              onEdit={handleEdit}
-              onDelete={(customer) => setDeleteTarget(customer)}
-              onBulkApprove={() =>
-                handleBulkStatusUpdate(
-                  "APPROVED",
-                  "Selected registrations approved.",
-                )
-              }
-              onBulkReject={() =>
-                handleBulkStatusUpdate(
-                  "REJECTED",
-                  "Selected registrations rejected.",
-                )
-              }
-              onBulkDelete={() =>
-                setDeleteTarget({
-                  id: "bulk-selection",
-                  name: "Selected registrations",
-                  email: "",
-                  address: "",
-                  country: "",
-                  taxId: "",
-                  businessType: "",
-                  firstName: "",
-                  lastName: "",
-                  phoneNumber: "",
-                  message: "",
-                  createdAt: new Date().toISOString(),
-                  status: "PENDING",
-                })
-              }
+              onStatusChange={(id, status) => {
+                handleStatusChange(id, status);
+                shopify.toast.show("Registration status updated.");
+              }}
+              onEdit={openEditModal}
+              onDelete={openDeleteModal}
+              onBulkApprove={() => {
+                handleBulkStatusUpdate("APPROVED");
+                shopify.toast.show("Selected registrations approved.");
+              }}
+              onBulkReject={() => {
+                handleBulkStatusUpdate("REJECTED");
+                shopify.toast.show("Selected registrations rejected.");
+              }}
+              onBulkDelete={openBulkDeleteModal}
             />
           </div>
 
@@ -609,16 +421,22 @@ export default function CustomerManagementPage() {
         customer={deleteTarget}
         selectedCount={deleteSelectedCount}
         isSubmitting={isMutating}
-        onClose={() => setDeleteTarget(null)}
+        onClose={closeDeleteModal}
         onDeleteFromApp={() => {
+          const deleteMessage =
+            deleteTarget?.id === "bulk-selection"
+              ? "Selected registrations deleted from the app."
+              : "Registration deleted from the app.";
+
           handleDeleteFromApp();
+          shopify.toast.show(deleteMessage);
         }}
         onDeleteFromBoth={() => {
           if (!deleteTarget) {
             return;
           }
 
-          setDeleteTarget(null);
+          closeDeleteModal();
           shopify.toast.show("Delete from both is not implemented yet.");
         }}
       />
@@ -627,8 +445,17 @@ export default function CustomerManagementPage() {
           mode={modalMode}
           initialValues={toFormValues(selectedCustomer)}
           isSubmitting={false}
-          onClose={handleCloseModal}
-          onSave={modalMode === "add" ? handleSubmitAdd : handleSubmitEdit}
+          onClose={closeModal}
+          onSave={(values) => {
+            if (modalMode === "add") {
+              handleSubmitAdd(values);
+              shopify.toast.show("Registration created.");
+              return;
+            }
+
+            handleSubmitEdit(values);
+            shopify.toast.show("Registration updated.");
+          }}
         />
       ) : null}
     </s-page>
