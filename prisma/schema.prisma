@@ -1,34 +1,271 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
 
-// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
-// enough when changing adapters.
-// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
 datasource db {
-  provider = "sqlite"
-  url      = "file:dev.sqlite"
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum FormStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum FormTemplate {
+  BASIC
+  MULTI_STEP
+}
+
+enum ApprovalMode {
+  AUTO
+  MANUAL
+}
+
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum EmailTemplateType {
+  MERCHANT_NEW_REGISTRATION
+  CUSTOMER_FORM_SUBMITTED
+  CUSTOMER_APPROVED
+  CUSTOMER_REJECTED
+}
+
+enum MailStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+enum ImportStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum SubscriptionPlan {
+  FREE
+  BASIC
+  PRO
+  ENTERPRISE
 }
 
 model Session {
-  id            String    @id
-  shop          String
-  state         String
-  isOnline      Boolean   @default(false)
-  scope         String?
-  expires       DateTime?
-  accessToken   String
-  userId        BigInt?
-  firstName     String?
-  lastName      String?
-  email         String?
-  accountOwner  Boolean   @default(false)
-  locale        String?
-  collaborator  Boolean?  @default(false)
-  emailVerified Boolean?  @default(false)
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
   refreshToken        String?
   refreshTokenExpires DateTime?
+
+  @@index([shop])
+}
+
+model Merchant {
+  id                    String           @id @default(cuid())
+  shop                  String           @unique
+  name                  String?
+  email                 String?
+  shopOwner             String?
+  country               String?
+  timezone              String?
+  isInstalled           Boolean          @default(true)
+  installedAt           DateTime         @default(now())
+  uninstalledAt         DateTime?
+  reinstalledAt         DateTime?
+  subscriptionPlan      SubscriptionPlan @default(FREE)
+  shopifyPlan           String?
+  storefrontAccessToken String?
+  klaviyoApiKey         String?
+  crispEmails           String[]         @default([])
+  emailCount            Int              @default(0)
+  emailCountResetDate   DateTime         @default(now())
+  otherSettings         Json?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  forms                 RegistrationForm[]
+  customers             B2bCustomer[]
+  emailTemplates        B2bEmailTemplate[]
+  mailLogs              MailLog[]
+  importBatches         ImportBatch[]
+
+  @@index([isInstalled])
+  @@index([subscriptionPlan])
+}
+
+model RegistrationForm {
+  id                 String        @id @default(cuid())
+  shop               String
+  merchant           Merchant      @relation(fields: [shop], references: [shop], onDelete: Cascade)
+
+  formName           String
+  title              String?
+  subTitle           String?
+  status             FormStatus    @default(INACTIVE)
+  published          Boolean       @default(false)
+  lastStatus         FormStatus?
+  template           FormTemplate  @default(BASIC)
+
+  ctaButton          String        @default("Submit")
+  previousButton     String        @default("Previous")
+  nextButton         String        @default("Next")
+  submitMessage      String?
+
+  handle             String
+  pageId             String?
+
+  approval           ApprovalMode  @default(MANUAL)
+  exemptTax          Boolean       @default(false)
+  autoTag            Boolean       @default(false)
+  customerTags       String[]      @default([])
+
+  questions          Json          @default("[]")
+  rules              Json          @default("[]")
+  appearanceSettings Json          @default("{}")
+  schemaVersion      Int           @default(1)
+
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  submissions        B2bCustomer[]
+  translations       FormTranslation[]
+
+  @@unique([shop, handle])
+  @@index([shop, status])
+  @@index([shop, published])
+  @@index([shop, createdAt])
+}
+
+model B2bCustomer {
+  id                String            @id @default(cuid())
+  shop              String
+  merchant          Merchant          @relation(fields: [shop], references: [shop], onDelete: Cascade)
+
+  email             String
+  phone             String?
+  firstName         String?
+  lastName          String?
+  company           String?
+  status            SubmissionStatus  @default(PENDING)
+
+  answers           Json              @default("[]")
+  formSnapshot      Json              @default("{}")
+  schemaVersion     Int               @default(1)
+
+  shopifyCustomerId String?
+
+  formId            String?
+  form              RegistrationForm? @relation(fields: [formId], references: [id], onDelete: SetNull)
+
+  importBatchId     String?
+  importBatch       ImportBatch?      @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  mailLogs          MailLog[]
+
+  @@unique([shop, email])
+  @@unique([shop, phone])
+  @@index([shop, status])
+  @@index([shop, createdAt])
+  @@index([formId])
+  @@index([shopifyCustomerId])
+  @@index([importBatchId])
+}
+
+model B2bEmailTemplate {
+  id            String            @id @default(cuid())
+  shop          String
+  merchant      Merchant          @relation(fields: [shop], references: [shop], onDelete: Cascade)
+
+  type          EmailTemplateType
+  toEmails      String[]          @default([])
+  ccEmails      String[]          @default([])
+
+  subject       String
+  bodyHtml      String
+  active        Boolean           @default(true)
+  schemaVersion Int              @default(1)
+
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@unique([shop, type])
+  @@index([shop, active])
+}
+
+model FormTranslation {
+  id        String           @id @default(cuid())
+  formId    String
+  form      RegistrationForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  locale    String
+  data      Json             @default("{}")
+
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([formId, locale])
+  @@index([locale])
+}
+
+model MailLog {
+  id           String            @id @default(cuid())
+  shop         String
+  merchant     Merchant          @relation(fields: [shop], references: [shop], onDelete: Cascade)
+
+  templateType EmailTemplateType
+  recipient    String
+  subject      String
+  status       MailStatus
+  provider     String
+  error        String?
+
+  customerId   String?
+  customer     B2bCustomer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  createdAt    DateTime          @default(now())
+
+  @@index([shop, createdAt])
+  @@index([customerId])
+  @@index([templateType])
+  @@index([status])
+}
+
+model ImportBatch {
+  id            String       @id @default(cuid())
+  shop          String
+  merchant      Merchant     @relation(fields: [shop], references: [shop], onDelete: Cascade)
+
+  fileName      String
+  status        ImportStatus
+  total         Int
+  successCount  Int          @default(0)
+  failureCount  Int          @default(0)
+  errors        Json?
+
+  customers     B2bCustomer[]
+
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([shop, createdAt])
+  @@index([status])
 }
