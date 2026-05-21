@@ -8,6 +8,26 @@ export type RegistrationStatus = (typeof REGISTRATION_STATUSES)[number];
 export type SortBy = (typeof SORT_FIELDS)[number];
 export type SortDirection = (typeof SORT_DIRECTIONS)[number];
 
+export const REGISTRATION_STATUS_TRANSITIONS: Record<
+  RegistrationStatus,
+  RegistrationStatus[]
+> = {
+  PENDING: ["APPROVED", "REJECTED"],
+  APPROVED: [],
+  REJECTED: ["APPROVED"],
+};
+
+export function getRegistrationStatusTransitions(status: RegistrationStatus) {
+  return REGISTRATION_STATUS_TRANSITIONS[status];
+}
+
+export function canTransitionRegistrationStatus(
+  from: RegistrationStatus,
+  to: RegistrationStatus,
+) {
+  return getRegistrationStatusTransitions(from).includes(to);
+}
+
 export type RegistrationRecord = {
   id: string;
   name: string;

@@ -24,6 +24,7 @@ import {
 import { CustomerStatusTabs } from "../components2/customer-management2/CustomerStatusTabs";
 import { CustomerTable } from "../components2/customer-management2/CustomerTable";
 import {
+  canTransitionRegistrationStatus,
   EMPTY_REGISTRATION_FORM,
   type RegistrationFormErrors,
   type RegistrationFormValues,
@@ -37,6 +38,7 @@ import {
   deleteRegistrationFromApp,
   deleteRegistrationsFromApp,
   InvalidCustomerFieldError,
+  InvalidRegistrationStatusTransitionError,
   listRegistrations,
   DuplicateCustomerError,
   updateRegistration,
@@ -109,6 +111,42 @@ function validate(values: RegistrationFormValues) {
   return errors;
 }
 
+function parseApprovalMode(formData: FormData) {
+  const approvalMode = formData.get("approvalMode");
+
+  if (approvalMode === "AUTO" || approvalMode === "MANUAL") {
+    return approvalMode;
+  }
+
+  return undefined;
+}
+
+function parseFormId(formData: FormData) {
+  const formId = formData.get("formId");
+  return typeof formId === "string" && formId ? formId : undefined;
+}
+
+function buildBulkIntentFormData(
+  intent: "bulk-approve" | "bulk-reject" | "bulk-delete-app",
+  ids: string[],
+) {
+  const formData = new FormData();
+  formData.set("intent", intent);
+
+  for (const id of ids) {
+    formData.append("ids", id);
+  }
+
+  return formData;
+}
+
+function buildDeleteIntentFormData(id: string) {
+  const formData = new FormData();
+  formData.set("intent", "delete-app");
+  formData.set("id", id);
+  return formData;
+}
+
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
 
@@ -151,25 +189,39 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       });
     }
 
-    const updated = await updateRegistrationStatus(
-      {
+    try {
+      const updated = await updateRegistrationStatus({
         id,
         shop: session.shop,
         status: status as RegistrationStatus,
-      },
-    );
+      });
 
-    return jsonResponse({
-      ok: Boolean(updated),
-      intent,
-      message: updated
-        ? "Registration status updated."
-        : "Registration could not be found.",
-      requestId,
-      toast: updated
-        ? "Registration status updated."
-        : "Registration could not be found.",
-    });
+      return jsonResponse({
+        ok: Boolean(updated),
+        intent,
+        message: updated
+          ? "Registration status updated."
+          : "Registration could not be found.",
+        requestId,
+        toast: updated
+          ? "Registration status updated."
+          : "Registration could not be found.",
+      });
+    } catch (error) {
+      if (error instanceof InvalidRegistrationStatusTransitionError) {
+        const transitionError = error as InvalidRegistrationStatusTransitionError;
+
+        return jsonResponse({
+          ok: false,
+          intent,
+          message: transitionError.message,
+          requestId,
+          toast: transitionError.message,
+        });
+      }
+
+      throw error;
+    }
   }
 
   if (intent === "create-registration") {
@@ -195,6 +247,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       const created = await createRegistration({
         shop: session.shop,
         values,
+        approvalMode: parseApprovalMode(formData),
+        formId: parseFormId(formData),
       });
 
       return Response.json({
@@ -208,15 +262,17 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       } satisfies CreateActionData);
     } catch (error) {
       if (error instanceof DuplicateCustomerError) {
+        const duplicateError = error as DuplicateCustomerError;
+
         return Response.json(
           {
             ok: false,
             intent,
-            message: error.message,
+            message: duplicateError.message,
             requestId,
-            toast: error.message,
+            toast: duplicateError.message,
             errors: {
-              [error.field]: error.message,
+              [duplicateError.field]: duplicateError.message,
             },
             values,
           } satisfies CreateActionData,
@@ -225,20 +281,34 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       }
 
       if (error instanceof InvalidCustomerFieldError) {
+        const fieldError = error as InvalidCustomerFieldError;
+
         return Response.json(
           {
             ok: false,
             intent,
-            message: error.message,
+            message: fieldError.message,
             requestId,
-            toast: error.message,
+            toast: fieldError.message,
             errors: {
-              [error.field]: error.message,
+              [fieldError.field]: fieldError.message,
             },
             values,
           } satisfies CreateActionData,
           { status: 400 },
         );
+      }
+
+      if (error instanceof InvalidRegistrationStatusTransitionError) {
+        const transitionError = error as InvalidRegistrationStatusTransitionError;
+
+        return jsonResponse({
+          ok: false,
+          intent,
+          message: transitionError.message,
+          requestId,
+          toast: transitionError.message,
+        });
       }
 
       throw error;
@@ -299,15 +369,17 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       );
     } catch (error) {
       if (error instanceof DuplicateCustomerError) {
+        const duplicateError = error as DuplicateCustomerError;
+
         return Response.json(
           {
             ok: false,
             intent,
-            message: error.message,
+            message: duplicateError.message,
             requestId,
-            toast: error.message,
+            toast: duplicateError.message,
             errors: {
-              [error.field]: error.message,
+              [duplicateError.field]: duplicateError.message,
             },
             values,
           } satisfies EditActionData,
@@ -316,15 +388,17 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       }
 
       if (error instanceof InvalidCustomerFieldError) {
+        const fieldError = error as InvalidCustomerFieldError;
+
         return Response.json(
           {
             ok: false,
             intent,
-            message: error.message,
+            message: fieldError.message,
             requestId,
-            toast: error.message,
+            toast: fieldError.message,
             errors: {
-              [error.field]: error.message,
+              [fieldError.field]: fieldError.message,
             },
             values,
           } satisfies EditActionData,
@@ -351,28 +425,46 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       });
     }
 
-    await bulkUpdateRegistrationStatus(
-      {
+    try {
+      const count = await bulkUpdateRegistrationStatus({
         ids,
         shop: session.shop,
         status: intent === "bulk-approve" ? "APPROVED" : "REJECTED",
-      },
-    );
+      });
 
-    return jsonResponse({
-      ok: true,
-      intent,
-      message:
-        intent === "bulk-approve"
-          ? "Selected registrations approved."
-          : "Selected registrations rejected.",
-      requestId,
-      toast:
-        intent === "bulk-approve"
-          ? "Selected registrations approved."
-          : "Selected registrations rejected.",
-      clearSelection: true,
-    });
+      return jsonResponse({
+        ok: count > 0,
+        intent,
+        message:
+          count > 0
+            ? intent === "bulk-approve"
+              ? "Selected registrations approved."
+              : "Selected registrations rejected."
+            : "Selected registrations could not be found.",
+        requestId,
+        toast:
+          count > 0
+            ? intent === "bulk-approve"
+              ? "Selected registrations approved."
+              : "Selected registrations rejected."
+            : "Selected registrations could not be found.",
+        clearSelection: count > 0,
+      });
+    } catch (error) {
+      if (error instanceof InvalidRegistrationStatusTransitionError) {
+        const transitionError = error as InvalidRegistrationStatusTransitionError;
+
+        return jsonResponse({
+          ok: false,
+          intent,
+          message: transitionError.message,
+          requestId,
+          toast: transitionError.message,
+        });
+      }
+
+      throw error;
+    }
   }
 
   if (intent === "bulk-delete-app") {
@@ -390,16 +482,25 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       });
     }
 
-    await deleteRegistrationsFromApp({ ids, shop: session.shop });
+    const deletedCount = await deleteRegistrationsFromApp({
+      ids,
+      shop: session.shop,
+    });
 
     return jsonResponse({
-      ok: true,
+      ok: deletedCount > 0,
       intent,
-      message: "Selected registrations deleted from the app.",
+      message:
+        deletedCount > 0
+          ? "Selected registrations deleted from the app."
+          : "Selected registrations could not be found.",
       requestId,
-      toast: "Selected registrations deleted from the app.",
-      clearSelection: true,
-      closeDeleteModal: true,
+      toast:
+        deletedCount > 0
+          ? "Selected registrations deleted from the app."
+          : "Selected registrations could not be found.",
+      clearSelection: deletedCount > 0,
+      closeDeleteModal: deletedCount > 0,
     });
   }
 
@@ -487,12 +588,12 @@ export default function CustomerManagementPage() {
   const handledEditRequestId = useRef<string | null>(null);
   const handledToastParam = useRef<string | null>(null);
   const {
+    canBulkApprove,
+    canBulkReject,
     customers,
     currentPage,
     deleteSelectedCount,
     deleteTarget,
-    handleBulkStatusUpdate,
-    handleDeleteFromApp,
     handleSortChange,
     handleStatusChange,
     handleToggleAllOnPage,
@@ -629,9 +730,7 @@ export default function CustomerManagementPage() {
       shopify.toast.show(data.toast);
     }
 
-    if (data.ok) {
-      revalidator.revalidate();
-    }
+    revalidator.revalidate();
 
     if (data.clearSelection) {
       clearSelection();
@@ -718,7 +817,10 @@ export default function CustomerManagementPage() {
               onStatusChange={(id, status) => {
                 const currentCustomer = customers.find((customer) => customer.id === id);
 
-                if (!currentCustomer || currentCustomer.status === status) {
+                if (
+                  !currentCustomer ||
+                  !canTransitionRegistrationStatus(currentCustomer.status, status)
+                ) {
                   return;
                 }
 
@@ -731,33 +833,24 @@ export default function CustomerManagementPage() {
                   },
                   { method: "post" },
                 );
-                shopify.toast.show("Registration status updated.");
               }}
               onEdit={openEditModal}
               onDelete={openDeleteModal}
               onBulkApprove={() => {
-                handleBulkStatusUpdate("APPROVED");
                 mutationFetcher.submit(
-                  {
-                    intent: "bulk-approve",
-                    ids: selectedIds,
-                  },
+                  buildBulkIntentFormData("bulk-approve", selectedIds),
                   { method: "post" },
                 );
-                shopify.toast.show("Selected registrations approved.");
               }}
               onBulkReject={() => {
-                handleBulkStatusUpdate("REJECTED");
                 mutationFetcher.submit(
-                  {
-                    intent: "bulk-reject",
-                    ids: selectedIds,
-                  },
+                  buildBulkIntentFormData("bulk-reject", selectedIds),
                   { method: "post" },
                 );
-                shopify.toast.show("Selected registrations rejected.");
               }}
               onBulkDelete={openBulkDeleteModal}
+              canBulkApprove={canBulkApprove}
+              canBulkReject={canBulkReject}
             />
           </div>
 
@@ -780,13 +873,22 @@ export default function CustomerManagementPage() {
         isSubmitting={isMutating}
         onClose={closeDeleteModal}
         onDeleteFromApp={() => {
-          const deleteMessage =
-            deleteTarget?.id === "bulk-selection"
-              ? "Selected registrations deleted from the app."
-              : "Registration deleted from the app.";
+          if (!deleteTarget) {
+            return;
+          }
 
-          handleDeleteFromApp();
-          shopify.toast.show(deleteMessage);
+          if (deleteTarget.id === "bulk-selection") {
+            mutationFetcher.submit(
+              buildBulkIntentFormData("bulk-delete-app", selectedIds),
+              { method: "post" },
+            );
+            return;
+          }
+
+          mutationFetcher.submit(
+            buildDeleteIntentFormData(deleteTarget.id),
+            { method: "post" },
+          );
         }}
         onDeleteFromBoth={() => {
           if (!deleteTarget) {

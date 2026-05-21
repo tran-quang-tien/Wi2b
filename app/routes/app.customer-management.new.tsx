@@ -13,6 +13,7 @@ import {
 import {
   createRegistration,
   DuplicateCustomerError,
+  InvalidCustomerFieldError,
 } from "../models2/customer-registration.server";
 import { authenticate } from "../shopify.server";
 
@@ -61,6 +62,21 @@ function validate(values: RegistrationFormValues) {
   return errors;
 }
 
+function parseApprovalMode(formData: FormData) {
+  const approvalMode = formData.get("approvalMode");
+
+  if (approvalMode === "AUTO" || approvalMode === "MANUAL") {
+    return approvalMode;
+  }
+
+  return undefined;
+}
+
+function parseFormId(formData: FormData) {
+  const formId = formData.get("formId");
+  return typeof formId === "string" && formId ? formId : undefined;
+}
+
 export const loader = async ({
   request,
 }: LoaderFunctionArgs): Promise<null> => {
@@ -94,18 +110,39 @@ export const action = async ({
     await createRegistration({
       shop: session.shop,
       values,
+      approvalMode: parseApprovalMode(formData),
+      formId: parseFormId(formData),
     });
 
     return redirect("/app/customer-management?toast=created");
   } catch (error) {
     if (error instanceof DuplicateCustomerError) {
+      const duplicateError = error as DuplicateCustomerError;
+
       return Response.json(
         {
           ok: false,
           requestId,
-          toast: error.message,
+          toast: duplicateError.message,
           errors: {
-            [error.field]: error.message,
+            [duplicateError.field]: duplicateError.message,
+          },
+          values,
+        } satisfies ActionData,
+        { status: 400 },
+      );
+    }
+
+    if (error instanceof InvalidCustomerFieldError) {
+      const fieldError = error as InvalidCustomerFieldError;
+
+      return Response.json(
+        {
+          ok: false,
+          requestId,
+          toast: fieldError.message,
+          errors: {
+            [fieldError.field]: fieldError.message,
           },
           values,
         } satisfies ActionData,

@@ -1,4 +1,9 @@
-import { BusinessType, Prisma } from "@prisma/client";
+import {
+  ApprovalMode,
+  BusinessType,
+  Prisma,
+  SubmissionStatus,
+} from "@prisma/client";
 
 import db from "../db.server";
 import type {
@@ -6,10 +11,13 @@ import type {
   RegistrationRecord,
   RegistrationStatus,
 } from "../components2/customer-management2/types";
+import { canTransitionRegistrationStatus } from "../components2/customer-management2/types";
 
 type CustomerInput = {
   shop: string;
   values: RegistrationFormValues;
+  approvalMode?: ApprovalMode;
+  formId?: string;
 };
 
 type UpdateStatusInput = {
@@ -53,6 +61,18 @@ export class InvalidCustomerFieldError extends Error {
   }
 }
 
+export class InvalidRegistrationStatusTransitionError extends Error {
+  from: RegistrationStatus;
+  to: RegistrationStatus;
+
+  constructor(from: RegistrationStatus, to: RegistrationStatus) {
+    super(`Cannot change registration status from ${from} to ${to}.`);
+    this.name = "InvalidRegistrationStatusTransitionError";
+    this.from = from;
+    this.to = to;
+  }
+}
+
 const ensureMerchant = async (shop: string) =>
   db.merchant.upsert({
     where: { shop },
@@ -87,6 +107,54 @@ const normalizeBusinessType = (value: string): BusinessType | null => {
   }
 
   return normalized as BusinessType;
+};
+
+const approvalModeToStatus = (
+  approvalMode: ApprovalMode,
+): SubmissionStatus =>
+  approvalMode === "AUTO" ? "APPROVED" : "PENDING";
+
+const resolveRegistrationStatus = async ({
+  shop,
+  approvalMode,
+  formId,
+}: {
+  shop: string;
+  approvalMode?: ApprovalMode;
+  formId?: string;
+}) => {
+  if (approvalMode && !formId) {
+    return {
+      formId: null,
+      status: approvalModeToStatus(approvalMode),
+    };
+  }
+
+  const form = formId
+    ? await db.registrationForm.findFirst({
+        where: { id: formId, shop },
+        select: { approval: true, id: true },
+      })
+    : null;
+
+  if (approvalMode) {
+    return {
+      formId: form?.id ?? null,
+      status: approvalModeToStatus(approvalMode),
+    };
+  }
+
+  if (!formId) {
+    return {
+      formId: null,
+      status: "PENDING" as SubmissionStatus,
+    };
+  }
+
+  return {
+    formId: form?.id ?? null,
+    status: approvalModeToStatus(form?.approval ?? "MANUAL"),
+  };
 };
 
 const buildDisplayName = (customer: {
@@ -183,10 +251,20 @@ export async function getRegistrationById(id: string, shop: string) {
   return customer ? toRegistrationRecord(customer) : null;
 }
 
-export async function createRegistration({ shop, values }: CustomerInput) {
+export async function createRegistration({
+  shop,
+  values,
+  approvalMode,
+  formId,
+}: CustomerInput) {
   await ensureMerchant(shop);
 
   try {
+    const resolvedRegistration = await resolveRegistrationStatus({
+      shop,
+      approvalMode,
+      formId,
+    });
     const customer = await db.b2bCustomer.create({
       data: {
         shop,
@@ -200,7 +278,8 @@ export async function createRegistration({ shop, values }: CustomerInput) {
         country: normalizeOptionalString(values.country),
         businessType: normalizeBusinessType(values.businessType),
         message: normalizeOptionalString(values.message),
-        status: "PENDING",
+        formId: resolvedRegistration.formId,
+        status: resolvedRegistration.status,
         answers: {},
         formSnapshot: {},
         schemaVersion: 1,
@@ -249,6 +328,27 @@ export async function updateRegistrationStatus({
   shop,
   status,
 }: UpdateStatusInput) {
+  const currentCustomer = await db.b2bCustomer.findFirst({
+    where: { id, shop },
+    select: { status: true },
+  });
+
+  if (!currentCustomer) {
+    return null;
+  }
+
+  if (
+    !canTransitionRegistrationStatus(
+      currentCustomer.status as RegistrationStatus,
+      status,
+    )
+  ) {
+    throw new InvalidRegistrationStatusTransitionError(
+      currentCustomer.status as RegistrationStatus,
+      status,
+    );
+  }
+
   const result = await db.b2bCustomer.updateMany({
     where: { id, shop },
     data: { status },
@@ -268,6 +368,32 @@ export async function bulkUpdateRegistrationStatus({
 }: BulkUpdateStatusInput) {
   if (!ids.length) {
     return 0;
+  }
+
+  const currentCustomers = await db.b2bCustomer.findMany({
+    where: {
+      shop,
+      id: { in: ids },
+    },
+    select: {
+      id: true,
+      status: true,
+    },
+  });
+
+  const invalidCustomer = currentCustomers.find(
+    (customer) =>
+      !canTransitionRegistrationStatus(
+        customer.status as RegistrationStatus,
+        status,
+      ),
+  );
+
+  if (invalidCustomer) {
+    throw new InvalidRegistrationStatusTransitionError(
+      invalidCustomer.status as RegistrationStatus,
+      status,
+    );
   }
 
   const result = await db.b2bCustomer.updateMany({

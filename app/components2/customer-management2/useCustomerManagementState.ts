@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import {
+  canTransitionRegistrationStatus,
   PAGE_SIZE,
   type RegistrationRecord,
   type RegistrationStatus,
@@ -106,7 +107,9 @@ export function useCustomerManagementState(
         customer.name.toLowerCase().includes(normalizedQuery) ||
         (customer.company ?? "").toLowerCase().includes(normalizedQuery) ||
         customer.companyName.toLowerCase().includes(normalizedQuery) ||
-        customer.email.toLowerCase().includes(normalizedQuery);
+        customer.email.toLowerCase().includes(normalizedQuery) ||
+        (customer.phone ?? "").toLowerCase().includes(normalizedQuery) ||
+        customer.phoneNumber.toLowerCase().includes(normalizedQuery);
 
       return matchesStatus && matchesSearch;
     });
@@ -124,6 +127,23 @@ export function useCustomerManagementState(
     const start = (currentPage - 1) * PAGE_SIZE;
     return sortedCustomers.slice(start, start + PAGE_SIZE);
   }, [currentPage, sortedCustomers]);
+
+  const selectedCustomers = useMemo(
+    () => customers.filter((customer) => selectedIds.includes(customer.id)),
+    [customers, selectedIds],
+  );
+
+  const canBulkApprove =
+    selectedCustomers.length > 0 &&
+    selectedCustomers.every((customer) =>
+      canTransitionRegistrationStatus(customer.status, "APPROVED"),
+    );
+
+  const canBulkReject =
+    selectedCustomers.length > 0 &&
+    selectedCustomers.every((customer) =>
+      canTransitionRegistrationStatus(customer.status, "REJECTED"),
+    );
 
   const handleToggleSelection = (id: string) => {
     setSelectedIds((current) =>
@@ -241,6 +261,8 @@ export function useCustomerManagementState(
 
   return {
     customers,
+    canBulkApprove,
+    canBulkReject,
     currentPage,
     deleteSelectedCount:
       deleteTarget?.id === "bulk-selection" ? selectedIds.length : 0,

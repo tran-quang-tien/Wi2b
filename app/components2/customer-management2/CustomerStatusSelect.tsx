@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { REGISTRATION_STATUSES, type RegistrationStatus } from "./types";
+import {
+  getRegistrationStatusTransitions,
+  type RegistrationStatus,
+} from "./types";
 
 const labels: Record<RegistrationStatus, string> = {
   PENDING: "Pending",
@@ -33,20 +36,6 @@ function ChevronIcon() {
   );
 }
 
-function CheckIcon() {
-  return (
-    <svg className="status-option-check" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path
-        d="m3.5 8 2.5 2.5 6-6"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 export function CustomerStatusSelect({
   value,
   disabled,
@@ -56,6 +45,8 @@ export function CustomerStatusSelect({
   disabled: boolean;
   onChange: (value: RegistrationStatus) => void;
 }) {
+  const availableStatuses = getRegistrationStatusTransitions(value);
+  const isTriggerDisabled = disabled || availableStatuses.length === 0;
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -149,7 +140,7 @@ export function CustomerStatusSelect({
       <button
         type="button"
         className={`status-select-trigger ${statusClassNames[value]}`}
-        disabled={disabled}
+        disabled={isTriggerDisabled}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((current) => !current)}
@@ -171,16 +162,14 @@ export function CustomerStatusSelect({
                 minWidth: menuStyle.minWidth,
               }}
             >
-              {REGISTRATION_STATUSES.map((status) => {
-                const isSelected = status === value;
-
+              {availableStatuses.map((status) => {
                 return (
                   <button
                     key={status}
                     type="button"
                     role="option"
-                    className={`status-option ${isSelected ? "status-option-selected" : ""}`}
-                    aria-selected={isSelected}
+                    className="status-option"
+                    aria-selected={false}
                     onMouseDown={(event) => {
                       event.preventDefault();
                     }}
@@ -190,7 +179,6 @@ export function CustomerStatusSelect({
                     }}
                   >
                     <span>{labels[status]}</span>
-                    {isSelected ? <CheckIcon /> : null}
                   </button>
                 );
               })}
