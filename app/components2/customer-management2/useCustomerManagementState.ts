@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 
 import {
   PAGE_SIZE,
-  type RegistrationFormValues,
   type RegistrationRecord,
   type RegistrationStatus,
   type SortBy,
@@ -32,7 +31,10 @@ function createBulkSelectionTarget(): RegistrationRecord {
   return {
     id: "bulk-selection",
     name: "Selected registrations",
+    company: "",
+    companyName: "",
     email: "",
+    phone: "",
     address: "",
     country: "",
     taxId: "",
@@ -67,6 +69,10 @@ export function useCustomerManagementState(
   const [isSortOpen, setIsSortOpen] = useState(false);
 
   useEffect(() => {
+    setCustomers(registrations);
+  }, [registrations]);
+
+  useEffect(() => {
     setSelectedIds((current) =>
       current.filter((id) =>
         customers.some((registration) => registration.id === id),
@@ -98,6 +104,8 @@ export function useCustomerManagementState(
       const matchesSearch =
         !normalizedQuery ||
         customer.name.toLowerCase().includes(normalizedQuery) ||
+        (customer.company ?? "").toLowerCase().includes(normalizedQuery) ||
+        customer.companyName.toLowerCase().includes(normalizedQuery) ||
         customer.email.toLowerCase().includes(normalizedQuery);
 
       return matchesStatus && matchesSearch;
@@ -179,31 +187,12 @@ export function useCustomerManagementState(
     setIsSortOpen(false);
   };
 
-  const handleSubmitAdd = (values: RegistrationFormValues) => {
-    const nextCustomer: RegistrationRecord = {
-      id: `reg-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      status: "PENDING",
-      ...values,
-    };
-
-    setCustomers((current) => [nextCustomer, ...current]);
-    closeModal();
-  };
-
-  const handleSubmitEdit = (values: RegistrationFormValues) => {
-    if (!selectedCustomer) {
-      return;
-    }
-
+  const replaceCustomer = (nextCustomer: RegistrationRecord) => {
     setCustomers((current) =>
       current.map((customer) =>
-        customer.id === selectedCustomer.id
-          ? { ...customer, ...values }
-          : customer,
+        customer.id === nextCustomer.id ? nextCustomer : customer,
       ),
     );
-    closeModal();
   };
 
   const handleStatusChange = (id: string, status: RegistrationStatus) => {
@@ -260,8 +249,6 @@ export function useCustomerManagementState(
     handleDeleteFromApp,
     handleSortChange,
     handleStatusChange,
-    handleSubmitAdd,
-    handleSubmitEdit,
     handleToggleAllOnPage,
     handleToggleSelection,
     isSearchOpen,
@@ -289,5 +276,6 @@ export function useCustomerManagementState(
     closeModal,
     closeSearch,
     clearSelection: () => setSelectedIds([]),
+    replaceCustomer,
   };
 }

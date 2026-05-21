@@ -181,7 +181,9 @@ export function CustomerStatusSelect({
                     role="option"
                     className={`status-option ${isSelected ? "status-option-selected" : ""}`}
                     aria-selected={isSelected}
-                    onMouseDown={(event) => event.preventDefault()}
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                    }}
                     onClick={() => {
                       onChange(status);
                       setIsOpen(false);

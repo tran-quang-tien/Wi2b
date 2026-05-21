@@ -11,7 +11,10 @@ export type SortDirection = (typeof SORT_DIRECTIONS)[number];
 export type RegistrationRecord = {
   id: string;
   name: string;
+  company?: string;
+  companyName: string;
   email: string;
+  phone?: string;
   address: string;
   country: string;
   taxId: string;
@@ -24,17 +27,25 @@ export type RegistrationRecord = {
   status: RegistrationStatus;
 };
 
-export type RegistrationFormValues = Omit<
-  RegistrationRecord,
-  "id" | "createdAt" | "status"
->;
+export type RegistrationFormValues = {
+  companyName: string;
+  email: string;
+  address: string;
+  country: string;
+  taxId: string;
+  businessType: string;
+  firstName: string;
+  lastName: string;
+  phoneNumber: string;
+  message: string;
+};
 
 export type RegistrationFormErrors = Partial<
   Record<keyof RegistrationFormValues, string>
 >;
 
 export const EMPTY_REGISTRATION_FORM: RegistrationFormValues = {
-  name: "",
+  companyName: "",
   email: "",
   address: "",
   country: "",

@@ -1,5 +1,18 @@
 import type { RegistrationRecord } from "./types";
 
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M6 6l8 8M14 6l-8 8"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function CustomerDeleteModal({
   customer,
   selectedCount,
@@ -21,26 +34,40 @@ export function CustomerDeleteModal({
 
   const description =
     selectedCount > 1
-      ? "Admin can delete the selected customer profiles only from the app or keep a separate future workflow to delete or disconnect them from Shopify admin."
-      : "Admin can delete this customer profile only from the app or keep a separate future workflow to delete or disconnect it from Shopify admin.";
+      ? "You can choose to delete these customer profiles in our app only or both in our app and from Shopify admin."
+      : "You can choose to delete this customer profile in our app only or both in our app and from Shopify admin.";
 
   return (
-    <div className="modal-backdrop" role="presentation" onClick={onClose}>
+    <div className="modal-backdrop">
+      <button
+        type="button"
+        className="customer-modal-overlay"
+        aria-label="Close modal"
+        onClick={onClose}
+      />
       <div
-        className="modal-card"
+        className="delete-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-user-title"
-        onClick={(event) => event.stopPropagation()}
       >
-        <h2 className="modal-title" id="delete-user-title">
-          Delete user
-        </h2>
-        <p className="modal-body">{description}</p>
-        <div className="modal-actions">
-          {/* <s-button variant="tertiary" disabled={isSubmitting} onClick={onClose}>
-            Cancel
-          </s-button> */}
+        <div className="delete-modal__header">
+          <h2 className="delete-modal__title" id="delete-user-title">
+            Delete user
+          </h2>
+          <button
+            type="button"
+            className="delete-modal__close"
+            aria-label="Close modal"
+            onClick={onClose}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <div className="delete-modal__body">
+          <p className="delete-modal__description">{description}</p>
+        </div>
+        <div className="delete-modal__footer">
           <s-button
             variant="secondary"
             disabled={isSubmitting}
