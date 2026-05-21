@@ -1,5 +1,5 @@
-import { CustomerManagementPlaceholderPage } from "../components/customer-management/CustomerManagementPlaceholderPage";
-import { CustomerManagementSectionShell } from "../components/customer-management/CustomerManagementSectionShell";
+import { CustomerManagementPlaceholderPage } from "../components/CustomerManagementPlaceholderPage";
+import { CustomerManagementSectionShell } from "../components/CustomerManagementSectionShell";
 
 export default function CustomerManagementFormRoute() {
   return (

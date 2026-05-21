@@ -5,12 +5,12 @@ import type {
 } from "react-router";
 import { useLoaderData } from "react-router";
 
-import { CustomerManagementSectionShell } from "../components/customer-management/CustomerManagementSectionShell";
-import { EmailManagementPage } from "../components/customer-management/EmailManagementPage";
+import { CustomerManagementSectionShell } from "../components/CustomerManagementSectionShell";
+import { EmailManagementPage } from "../features/emails/components/EmailManagementPage";
 import {
   getEmailManagementTemplatesByShop,
   setEmailTemplateActiveByShop,
-} from "../features/emails/email-template.service.server";
+} from "../features/emails/services/email-template.service.server";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {

@@ -1,6 +1,6 @@
 import type { B2bEmailTemplate, Prisma } from "@prisma/client";
 
-import prisma from "../../db.server";
+import prisma from "../../../db.server";
 
 export async function findMerchantByShop(shop: string) {
   return prisma.merchant.findUnique({

@@ -4,6 +4,7 @@ import styles from "./customer-management-section-shell.module.css";
 
 type CustomerManagementSectionShellProps = {
   children: React.ReactNode;
+  action?: React.ReactNode;
 };
 
 const navigationItems = [
@@ -23,6 +24,7 @@ const navigationItems = [
 
 export function CustomerManagementSectionShell({
   children,
+  action,
 }: CustomerManagementSectionShellProps) {
   return (
     <s-page inlineSize="base">
@@ -31,23 +33,26 @@ export function CustomerManagementSectionShell({
           <s-stack direction="block" gap="large-300">
             <h1 className={styles.title}>Customer management</h1>
 
-            <div
-              className={styles.tabs}
-              role="tablist"
-              aria-label="Customer management sections"
-            >
-              {navigationItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    `${styles.tabLink} ${isActive ? styles.tabLinkActive : ""}`
-                  }
-                  role="tab"
-                >
-                  {item.label}
-                </NavLink>
-              ))}
+            <div className={styles.headerRow}>
+              <div
+                className={styles.tabs}
+                role="tablist"
+                aria-label="Customer management sections"
+              >
+                {navigationItems.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    className={({ isActive }) =>
+                      `${styles.tabLink} ${isActive ? styles.tabLinkActive : ""}`
+                    }
+                    role="tab"
+                  >
+                    {item.label}
+                  </NavLink>
+                ))}
+              </div>
+              {action && <div className={styles.headerAction}>{action}</div>}
             </div>
           </s-stack>
 

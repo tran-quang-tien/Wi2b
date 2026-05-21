@@ -1,0 +1,49 @@
+services:
+  zerodowndeploy-blue: &app
+    container_name: ${APP_NAME}-zerodowndeploy-blue
+    image: ${IMAGE_TAG}
+    env_file: .env
+    restart: always
+    stop_signal: SIGTERM
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_interval: 10s
+      start_period: 30s
+
+  zerodowndeploy-green:
+    <<: *app
+    container_name: ${APP_NAME}-zerodowndeploy-green
+    restart: unless-stopped
+
+  zerodowndeploy-caddy:
+    container_name: ${APP_NAME}-zerodowndeploy-caddy
+    image: ghcr.io/jamie-mh/zerodowndeploy-caddy:latest
+    restart: always
+    ports:
+      - 8091:8083
+
+  db:
+    image: postgres:15-alpine
+    container_name: wi2b-db
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5442:5432"
+    volumes:
+      - wi2b_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME} || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: always
+
+volumes:
+  wi2b_db_data:

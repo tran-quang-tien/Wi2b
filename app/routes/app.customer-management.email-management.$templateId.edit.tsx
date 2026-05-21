@@ -1,9 +1,9 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 
-import { EditEmailPage } from "../components/customer-management/EditEmailPage";
+import { EditEmailPage } from "../features/emails/components/EditEmailPage";
 import { mockEmailVariableGroups } from "../features/emails/email-template-definitions";
-import { getEmailTemplateDetailByShop } from "../features/emails/email-template.service.server";
+import { getEmailTemplateDetailByShop } from "../features/emails/services/email-template.service.server";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {

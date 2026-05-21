@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFetcher, useNavigate } from "react-router";
+import { useAppBridge } from "@shopify/app-bridge-react";
 
 import styles from "./email-management-page.module.css";
-import type { EmailTemplateItem } from "../../features/emails/email-template-definitions";
+import type { EmailTemplateItem } from "../email-template-definitions";
 
 type EmailManagementPageProps = {
   templates: EmailTemplateItem[];
@@ -14,13 +15,16 @@ type ToggleKeyboardEvent = {
 };
 
 export function EmailManagementPage({ templates }: EmailManagementPageProps) {
-  const fetcher = useFetcher();
+  const fetcher = useFetcher<{ ok: boolean }>();
   const navigate = useNavigate();
+  const shopify = useAppBridge();
   const [templateItems, setTemplateItems] = useState(templates);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(
     null,
   );
   const [testEmail, setTestEmail] = useState("");
+  const lastToggledIdRef = useRef<string | null>(null);
+  const prevFetcherStateRef = useRef(fetcher.state);
 
   const selectedTemplate = useMemo(() => {
     return templateItems.find((template) => template.id === selectedTemplateId);
@@ -43,6 +47,8 @@ export function EmailManagementPage({ templates }: EmailManagementPageProps) {
       }),
     );
 
+    lastToggledIdRef.current = templateId;
+
     fetcher.submit(
       {
         intent: "toggle-template-status",
@@ -52,6 +58,35 @@ export function EmailManagementPage({ templates }: EmailManagementPageProps) {
       { method: "post" },
     );
   };
+
+  // Show toast when the toggle action settles
+  useEffect(() => {
+    const wasSubmitting = prevFetcherStateRef.current !== "idle";
+    const isNowIdle = fetcher.state === "idle";
+
+    if (wasSubmitting && isNowIdle && lastToggledIdRef.current) {
+      const toggledId = lastToggledIdRef.current;
+      const template = templateItems.find((t) => t.id === toggledId);
+
+      if (template) {
+        const label = template.isActive
+          ? `"${template.subject}" enabled`
+          : `"${template.subject}" disabled`;
+
+        if (fetcher.data?.ok) {
+          shopify.toast.show(label);
+        } else {
+          shopify.toast.show(`Failed to update "${template.subject}"`, {
+            isError: true,
+          });
+        }
+      }
+
+      lastToggledIdRef.current = null;
+    }
+
+    prevFetcherStateRef.current = fetcher.state;
+  }, [fetcher.state, fetcher.data, templateItems, shopify]);
 
   const handleToggleKeyDown = (
     event: ToggleKeyboardEvent,

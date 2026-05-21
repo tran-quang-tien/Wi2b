@@ -1,0 +1,22 @@
+.validationMessage {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: #d72c0d;
+  font-size: 11px;
+  line-height: 16px;
+  margin: 6px 0 0;
+}
+
+.validationIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+}

@@ -4,7 +4,9 @@ import { useNavigate } from "react-router";
 import type {
   EmailTemplateDetail,
   EmailVariableGroup,
-} from "../../features/emails/email-template-definitions";
+} from "../email-template-definitions";
+import { EmailEditor } from "./EmailEditor";
+import { VariablePanel } from "./VariablePanel";
 import styles from "./edit-email-page.module.css";
 
 type EditEmailPageProps = {
@@ -21,14 +23,6 @@ type FieldErrors = {
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const toolbarActions = [
-  { id: "bold", label: "Bold", icon: "B" },
-  { id: "italic", label: "Italic", icon: "I" },
-  { id: "underline", label: "Underline", icon: "U" },
-  { id: "bullet", label: "Bulleted list", icon: "*" },
-  { id: "numbered", label: "Numbered list", icon: "1." },
-  { id: "link", label: "Insert link", icon: "@" },
-] as const;
 
 function normalizeEmail(value: string) {
   return value.trim().toLowerCase();
@@ -36,22 +30,6 @@ function normalizeEmail(value: string) {
 
 function isValidEmail(value: string) {
   return EMAIL_PATTERN.test(value);
-}
-
-type ValidationMessageProps = {
-  id: string;
-  message: string;
-};
-
-function ValidationMessage({ id, message }: ValidationMessageProps) {
-  return (
-    <p id={id} className={styles.validationMessage} role="alert">
-      <span className={styles.validationIcon} aria-hidden="true">
-        !
-      </span>
-      {message}
-    </p>
-  );
 }
 
 export function EditEmailPage({
@@ -254,90 +232,24 @@ export function EditEmailPage({
                     </s-button>
                   </div>
 
-                  <div
-                    className={`${styles.editorShell} ${errors.body ? styles.editorShellError : ""}`}
-                  >
-                    <div
-                      className={styles.toolbar}
-                      role="toolbar"
-                      aria-label="Email editor tools"
-                    >
-                      {toolbarActions.map((action) => (
-                        <button
-                          key={action.id}
-                          type="button"
-                          className={styles.toolbarButton}
-                          aria-label={action.label}
-                        >
-                          {action.icon}
-                        </button>
-                      ))}
-                    </div>
-                    <textarea
-                      id={bodyInputId}
-                      value={body}
-                      aria-invalid={Boolean(errors.body)}
-                      aria-describedby={
-                        errors.body ? `${bodyInputId}-error` : undefined
-                      }
-                      className={styles.editorInput}
-                      onChange={(event) => {
-                        setBody(event.currentTarget.value);
-                        updateFieldError("body", undefined);
-                      }}
-                      onFocus={() => setFocusedTarget("body")}
-                    />
-                  </div>
-
-                  {errors.body ? (
-                    <ValidationMessage
-                      id={`${bodyInputId}-error`}
-                      message={errors.body}
-                    />
-                  ) : null}
+                  <EmailEditor
+                    id={bodyInputId}
+                    value={body}
+                    error={errors.body}
+                    onChange={(val) => {
+                      setBody(val);
+                      updateFieldError("body", undefined);
+                    }}
+                    onFocus={() => setFocusedTarget("body")}
+                  />
                 </div>
               </div>
             </s-box>
 
-            <s-box
-              background="base"
-              border="base"
-              borderRadius="large"
-              padding="base"
-            >
-              <div className={styles.variablePanel}>
-                <h2 className={styles.variablesTitle}>Attributes/Variables</h2>
-                <p className={styles.variablesDescription}>
-                  You can use these attributes in your email subject and body
-                  for personalization:
-                </p>
-
-                {variableGroups.map((group) => (
-                  <div key={group.heading} className={styles.variableGroup}>
-                    <h3 className={styles.variableGroupTitle}>
-                      {group.heading}
-                    </h3>
-                    <ul className={styles.variableList}>
-                      {group.variables.map((variable) => (
-                        <li
-                          key={variable.token}
-                          className={styles.variableListItem}
-                        >
-                          <button
-                            type="button"
-                            className={styles.variableButton}
-                            onClick={() => handleInsertVariable(variable.token)}
-                          >
-                            {variable.token}
-                          </button>
-                          <span>: {variable.description}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </s-box>
+            <VariablePanel
+              variableGroups={variableGroups}
+              onInsertVariable={handleInsertVariable}
+            />
           </div>
         </div>
       </div>

@@ -1,0 +1,140 @@
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH != "develop" && $CI_COMMIT_BRANCH != "main"
+      when: never
+    - when: always
+
+stages:
+  - deploy-shopify
+  - build-admin
+  - deploy-admin
+
+variables:
+  IMAGE_TAG_DEV: "$CI_REGISTRY_IMAGE:dev"
+  COMMIT_URL: "https://gitlab.hamsa.co/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/-/commit/$CI_COMMIT_SHA"
+
+.deploy_app_config:
+  stage: deploy-shopify
+  tags: [bash]
+  interruptible: true
+  before_script:
+    - npm install @shopify/cli@latest
+  script:
+    - export SHOPIFY_CLI_PARTNERS_TOKEN=$SHOPIFY_CLI_PARTNERS_TOKEN
+    - export SHOPIFY_API_KEY=$SHOPIFY_API_KEY
+    - npm run config:use $DEPLOY_ENVIRONMENT
+    - npm run deploy -- -f --source-control-url $COMMIT_URL || echo "Failed to deploy app configuration."
+    - npm run env pull || echo "Failed to pull env."
+
+.prepare_app_env:
+  stage: build-admin
+  tags: [docker]
+  interruptible: true
+  script:
+    - cp .env.example .env
+    - sed -i "s|DB_NAME=.*|DB_NAME=$DB_NAME|" .env
+    - sed -i "s|DB_USER=.*|DB_USER=$DB_USER|" .env
+    - sed -i "s|DB_PASSWORD=.*|DB_PASSWORD=$DB_PASSWORD|" .env
+    - sed -i "s|POSTGRES_DB=.*|POSTGRES_DB=$DB_NAME|" .env
+    - sed -i "s|POSTGRES_USER=.*|POSTGRES_USER=$DB_USER|" .env
+    - sed -i "s|POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$DB_PASSWORD|" .env
+    - sed -i "s|DATABASE_URL=.*|DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}?schema=public|" .env
+    - sed -i "s|SHOPIFY_APP_URL=.*|SHOPIFY_APP_URL=$SHOPIFY_APP_URL|" .env
+    - sed -i "s|SHOPIFY_API_KEY=.*|SHOPIFY_API_KEY=$SHOPIFY_API_KEY|" .env
+    - sed -i "s|SHOPIFY_API_SECRET=.*|SHOPIFY_API_SECRET=$SHOPIFY_API_SECRET|" .env
+  artifacts:
+    paths:
+      - .env
+
+.build_image:
+  stage: build-admin
+  tags: [docker]
+  interruptible: true
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker image prune -a -f
+    - docker build -t $IMAGE_TAG-$CI_COMMIT_SHORT_SHA .
+    - docker push $IMAGE_TAG-$CI_COMMIT_SHORT_SHA
+  artifacts:
+    paths:
+      - .env
+
+.deploy_app:
+  stage: deploy-admin
+  tags: [docker]
+  interruptible: true
+  before_script:
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan $DEPLOY_SERVER_IP >> ~/.ssh/known_hosts
+    - scp -r deploy-functions.sh docker-compose.yml .env $DEPLOY_USER@$DEPLOY_SERVER_IP:~
+  script:
+    - |
+      ssh $DEPLOY_USER@$DEPLOY_SERVER_IP << EOF
+      set -e
+      source ~/deploy-functions.sh
+      export APP_NAME=$APP_NAME
+      export IMAGE_TAG='$IMAGE_TAG-$CI_COMMIT_SHORT_SHA'
+      docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+      docker compose pull
+      docker compose up -d --no-recreate zerodowndeploy-blue zerodowndeploy-caddy db
+      if up green; then
+          if wait_healthy green; then
+              route_traffic green
+              down blue
+              if up blue; then
+                  if wait_healthy blue; then
+                      route_traffic blue
+                      down green
+                  else
+                      down blue; exit 1
+                  fi
+              else
+                  exit 1
+              fi
+          else
+              down green; exit 1
+          fi
+      else
+          exit 1
+      fi
+      EOF
+
+# === Development ===
+dev_deploy_app_config:
+  extends: .deploy_app_config
+  environment: development
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" && $CI_COMMIT_MESSAGE =~ /deploy-extension/'
+  variables:
+    DEPLOY_ENVIRONMENT: "dev"
+
+dev_prepare_env:
+  extends: .prepare_app_env
+  environment: development
+  needs: []
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" && $CI_COMMIT_MESSAGE =~ /deploy-admin/'
+
+dev_build_image:
+  extends: .build_image
+  environment: development
+  needs:
+    - job: dev_prepare_env
+      artifacts: true
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" && $CI_COMMIT_MESSAGE =~ /deploy-admin/'
+  variables:
+    IMAGE_TAG: $IMAGE_TAG_DEV
+
+dev_deploy_app:
+  extends: .deploy_app
+  environment: development
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" && $CI_COMMIT_MESSAGE =~ /deploy-admin/'
+  variables:
+    IMAGE_TAG: $IMAGE_TAG_DEV
+    APP_NAME: $APP_NAME

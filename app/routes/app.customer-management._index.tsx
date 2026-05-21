@@ -1,5 +1,5 @@
 import { redirect } from "react-router";
 
 export const loader = async () => {
-  return redirect("/app/customer-management/email-management");
+  return redirect("/app/customer-management/registration-management");
 };

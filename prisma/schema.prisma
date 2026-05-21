@@ -54,6 +54,14 @@ enum SubscriptionPlan {
   ENTERPRISE
 }
 
+enum BusinessType {
+  Retailer
+  Distributor
+  Manufacturer
+  Wholesaler
+  Other
+}
+
 model Session {
   id                  String    @id
   shop                String
@@ -163,6 +171,12 @@ model B2bCustomer {
   lastName          String?
   company           String?
   status            SubmissionStatus  @default(PENDING)
+
+  address           String?
+  taxId             String?
+  country           String?
+  businessType      BusinessType?
+  message           String?
 
   answers           Json              @default("[]")
   formSnapshot      Json              @default("{}")

@@ -21,6 +21,18 @@
   align-items: center;
 }
 
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.headerAction {
+  display: flex;
+  align-items: center;
+}
+
 .tabLink {
   border: 0;
   border-radius: 8px;

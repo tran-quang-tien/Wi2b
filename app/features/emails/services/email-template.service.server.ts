@@ -5,7 +5,7 @@ import {
   getEmailTemplateDefinitionByRouteId,
   type EmailTemplateDetail,
   type EmailTemplateItem,
-} from "./email-template-definitions";
+} from "../email-template-definitions";
 import {
   createEmailTemplateSeedIfMissing,
   createMerchantSeedIfMissing,
@@ -15,7 +15,7 @@ import {
   findMerchantByShop,
   findSessionShops,
   updateEmailTemplateActiveByShopAndType,
-} from "./email-template.repository.server";
+} from "../repositories/email-template.repository.server";
 
 function inferMerchantEmail(shop: string, email?: string | null) {
   if (email && email.includes("@")) {

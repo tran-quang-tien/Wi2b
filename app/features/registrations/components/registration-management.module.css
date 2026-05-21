@@ -1,0 +1,245 @@
+.tableCard {
+  overflow: hidden;
+  border: 1px solid #d9d9d9;
+  border-radius: 12px;
+  background: #ffffff;
+  margin-bottom: 24px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.tableHeader {
+  background: #f6f6f7;
+}
+
+.tableHeader th {
+  padding: 10px 8px;
+  border-bottom: 1px solid #ececec;
+  color: #6d7175;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: left;
+}
+
+.tableHeader th:first-child,
+.tableRow td:first-child {
+  padding-left: 16px;
+}
+
+.tableHeader th:last-child,
+.tableRow td:last-child {
+  padding-right: 12px;
+}
+
+.tableRow td {
+  padding: 11px 8px;
+  border-bottom: 1px solid #ececec;
+  color: #303030;
+  font-size: 13px;
+  line-height: 20px;
+  vertical-align: middle;
+}
+
+.tableRow:last-child td {
+  border-bottom: 0;
+}
+
+/* Column widths matching mockups */
+.checkboxColumn {
+  width: 5%;
+}
+
+.nameColumn {
+  width: 32%;
+}
+
+.emailColumn {
+  width: 38%;
+}
+
+.statusColumn {
+  width: 15%;
+}
+
+.actionColumn {
+  width: 10%;
+}
+
+.nameText {
+  font-weight: 600;
+  color: #303030;
+}
+
+.emailText {
+  color: #6d7175;
+}
+
+.statusCell {
+  vertical-align: middle;
+}
+
+.statusHeader {
+  text-align: center !important;
+}
+
+.statusHeaderLabel {
+  display: inline-block;
+}
+
+.statusCellInner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.actionCell {
+  vertical-align: middle;
+  padding-right: 8px !important;
+}
+
+.actionHeader {
+  text-align: center !important;
+  padding-right: 8px !important;
+}
+
+.actionHeaderLabel {
+  display: inline-block;
+}
+
+.actionCellInner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.actions {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Filters & Search Toolbar */
+.filterBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 2px 12px;
+  border-bottom: 1px solid #ececec;
+}
+
+.tabsGroup {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+}
+
+.tabButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #6d7175;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.tabButton:hover {
+  background: #f1f2f4;
+  color: #303030;
+}
+
+.tabButtonActive {
+  background: #e9e9ea;
+  color: #303030;
+}
+
+.tabCount {
+  display: inline-flex;
+  min-width: 10px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: 50px;
+  background: #e9e9ea;
+  font-size: 11px;
+  color: #6d7175;
+}
+
+.tabButtonActive .tabCount {
+  background: #ffffff;
+}
+
+.filterActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Bulk actions bar (replaces filter tabs) */
+.bulkBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  background: #ffffff;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+.bulkInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: #303030;
+  font-weight: 500;
+}
+
+.bulkActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bulkButton {
+  min-height: 28px;
+}
+
+/* Search bar layout */
+.searchBarContainer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+
+
+
+
+/* Pagination container */
+
+
+/* Empty state styling */
+.emptyState {
+  padding: 32px 16px;
+  text-align: center;
+  color: #6d7175;
+  font-size: 13px;
+}
