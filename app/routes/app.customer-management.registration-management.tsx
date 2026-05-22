@@ -60,7 +60,6 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
   return defaultShouldRevalidate;
 };
 
-
 export const action = async ({ request }: ActionFunctionArgs) => {
   await authenticate.admin(request);
 
@@ -88,7 +87,18 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const phoneNumber = String(formData.get("phoneNumber") ?? "").trim();
     const message = String(formData.get("message") ?? "").trim();
 
-    const values = { name, email, address, country, taxId, businessType, firstName, lastName, phoneNumber, message };
+    const values = {
+      name,
+      email,
+      address,
+      country,
+      taxId,
+      businessType,
+      firstName,
+      lastName,
+      phoneNumber,
+      message,
+    };
     await createRegistration(values);
 
     return jsonResponse({
@@ -119,7 +129,18 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       });
     }
 
-    const values = { name, email, address, country, taxId, businessType, firstName, lastName, phoneNumber, message };
+    const values = {
+      name,
+      email,
+      address,
+      country,
+      taxId,
+      businessType,
+      firstName,
+      lastName,
+      phoneNumber,
+      message,
+    };
     await updateRegistration(id, values);
 
     return jsonResponse({
@@ -254,7 +275,10 @@ export default function CustomerManagementRegistrationRoute() {
   return (
     <CustomerManagementSectionShell
       action={
-        <s-button variant="primary" onClick={() => setAddTrigger((prev) => prev + 1)}>
+        <s-button
+          variant="primary"
+          onClick={() => setAddTrigger((prev) => prev + 1)}
+        >
           Add customer
         </s-button>
       }

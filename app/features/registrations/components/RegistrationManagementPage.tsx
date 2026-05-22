@@ -193,13 +193,39 @@ export function RegistrationManagementPage({
     <>
       <div className={styles.tableCard}>
         <div className={styles.filterBar}>
-            {isSearchOpen ? (
-              <div className={styles.searchBarContainer}>
-                <SearchBar
-                  value={searchQuery}
-                  onChange={setSearchQuery}
-                  onCancel={closeSearch}
+          {isSearchOpen ? (
+            <div className={styles.searchBarContainer}>
+              <SearchBar
+                value={searchQuery}
+                onChange={setSearchQuery}
+                onCancel={closeSearch}
+              />
+              <CustomerSortPopover
+                isOpen={isSortOpen}
+                sortBy={sortBy}
+                sortDirection={sortDirection}
+                onToggle={() => setIsSortOpen((current) => !current)}
+                onChange={handleSortChange}
+              />
+            </div>
+          ) : (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                width: "100%",
+              }}
+            >
+              <div className={styles.tabsGroup}>
+                <CustomerStatusTabs
+                  activeFilter={statusFilter}
+                  customers={customers}
+                  onChange={setStatusFilter}
                 />
+              </div>
+              <div className={styles.filterActions}>
+                <SearchToolbarButton onClick={() => setIsSearchOpen(true)} />
                 <CustomerSortPopover
                   isOpen={isSortOpen}
                   sortBy={sortBy}
@@ -208,65 +234,37 @@ export function RegistrationManagementPage({
                   onChange={handleSortChange}
                 />
               </div>
-            ) : (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  width: "100%",
-                }}
-              >
-                <div className={styles.tabsGroup}>
-                  <CustomerStatusTabs
-                    activeFilter={statusFilter}
-                    customers={customers}
-                    onChange={setStatusFilter}
-                  />
-                </div>
-                <div className={styles.filterActions}>
-                  <SearchToolbarButton onClick={() => setIsSearchOpen(true)} />
-                  <CustomerSortPopover
-                    isOpen={isSortOpen}
-                    sortBy={sortBy}
-                    sortDirection={sortDirection}
-                    onToggle={() => setIsSortOpen((current) => !current)}
-                    onChange={handleSortChange}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
+        </div>
 
-          <CustomerTable
-            customers={paginatedCustomers}
-            selectedIds={selectedIds}
-            selectedCount={selectedCount}
-            isSubmitting={isMutating}
-            onToggleSelection={handleToggleSelection}
-            onToggleAll={handleToggleAllOnPage}
-            onStatusChange={(id, status: RegistrationStatus) => {
-              handleStatusChange(id, status);
-            }}
-            onEdit={openEditModal}
-            onDelete={openDeleteModal}
-            onBulkApprove={() => {
-              handleBulkStatusUpdate("APPROVED");
-            }}
-            onBulkReject={() => {
-              handleBulkStatusUpdate("REJECTED");
-            }}
-            onBulkDelete={openBulkDeleteModal}
-          />
+        <CustomerTable
+          customers={paginatedCustomers}
+          selectedIds={selectedIds}
+          selectedCount={selectedCount}
+          isSubmitting={isMutating}
+          onToggleSelection={handleToggleSelection}
+          onToggleAll={handleToggleAllOnPage}
+          onStatusChange={(id, status: RegistrationStatus) => {
+            handleStatusChange(id, status);
+          }}
+          onEdit={openEditModal}
+          onDelete={openDeleteModal}
+          onBulkApprove={() => {
+            handleBulkStatusUpdate("APPROVED");
+          }}
+          onBulkReject={() => {
+            handleBulkStatusUpdate("REJECTED");
+          }}
+          onBulkDelete={openBulkDeleteModal}
+        />
 
-          <Pagination
-            page={currentPage}
-            pageCount={pageCount}
-            onPrevious={() => setPage((current) => Math.max(1, current - 1))}
-            onNext={() =>
-              setPage((current) => Math.min(pageCount, current + 1))
-            }
-          />
+        <Pagination
+          page={currentPage}
+          pageCount={pageCount}
+          onPrevious={() => setPage((current) => Math.max(1, current - 1))}
+          onNext={() => setPage((current) => Math.min(pageCount, current + 1))}
+        />
       </div>
 
       <CustomerDeleteModal

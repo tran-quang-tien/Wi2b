@@ -136,7 +136,7 @@
 
 .tabsGroup {
   display: flex;
-  gap: 1px;
+  gap: 5px;
   align-items: center;
 }
 

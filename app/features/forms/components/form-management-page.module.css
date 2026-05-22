@@ -1,0 +1,303 @@
+/* ─── Outer card ─────────────────────────────────────────────────────────── */
+.formCard {
+  border: 1px solid #d9d9d9;
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+/* ─── Card header row ────────────────────────────────────────────────────── */
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: #f6f6f7;
+  border-bottom: 1px solid #ececec;
+}
+
+.formTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #303030;
+  line-height: 20px;
+}
+
+.headerActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ─── Form preview wrapper ───────────────────────────────────────────────── */
+.previewWrapper {
+  position: relative;
+  height: 500px;
+  overflow: hidden;
+  cursor: default;
+}
+
+.previewWrapper:hover {
+  overflow-y: auto;
+}
+
+/* custom scrollbar */
+.previewWrapper::-webkit-scrollbar {
+  width: 6px;
+}
+.previewWrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+.previewWrapper::-webkit-scrollbar-thumb {
+  background: #c4c4c4;
+  border-radius: 3px;
+}
+
+/* ─── Form preview content ───────────────────────────────────────────────── */
+.formPreview {
+  padding: 20px 24px 40px;
+  background: #ffffff;
+}
+
+.formHeading {
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #1a1a1a;
+  line-height: 1.3;
+}
+
+.formSubtitle {
+  margin: 0 0 20px;
+  text-align: center;
+  font-size: 13px;
+  color: #6d7175;
+}
+
+.sectionLabel {
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #303030;
+  margin-bottom: 16px;
+}
+
+/* ─── Field rows ─────────────────────────────────────────────────────────── */
+.fieldRow {
+  margin-bottom: 14px;
+}
+
+.fieldLabel {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #303030;
+  margin-bottom: 4px;
+}
+
+.fieldInput {
+  width: 100%;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #c9cccf;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #6d7175;
+  background: #ffffff;
+  outline: none;
+  appearance: none;
+}
+
+.fieldInput::placeholder {
+  color: #c9cccf;
+}
+
+.fieldInput:focus {
+  border-color: #006fbb;
+  box-shadow: 0 0 0 2px rgba(0, 111, 187, 0.15);
+}
+
+.fieldSelect {
+  width: 100%;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border: 1px solid #c9cccf;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #6d7175;
+  background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236d7175' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+  appearance: none;
+  outline: none;
+  cursor: pointer;
+}
+
+.fieldSelect:focus {
+  border-color: #006fbb;
+  box-shadow: 0 0 0 2px rgba(0, 111, 187, 0.15);
+}
+
+.fieldTextarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 90px;
+  padding: 8px 10px;
+  border: 1px solid #c9cccf;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #6d7175;
+  background: #ffffff;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+}
+
+.fieldTextarea::placeholder {
+  color: #c9cccf;
+}
+
+.fieldTextarea:focus {
+  border-color: #006fbb;
+  box-shadow: 0 0 0 2px rgba(0, 111, 187, 0.15);
+}
+
+/* ─── Divider between sections ───────────────────────────────────────────── */
+.sectionDivider {
+  height: 1px;
+  background: #ececec;
+  margin: 20px 0;
+}
+
+/* ─── Fade-out gradient at bottom (shown when not hovered) ───────────────── */
+.fadeOverlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 80px;
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.95));
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.previewWrapper:hover .fadeOverlay {
+  opacity: 0;
+}
+
+
+/* ─── Card footer with Edit button ──────────────────────────────────────── */
+.cardFooter {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 16px;
+  margin-top: -44px;
+  position: relative;
+  z-index: 3;
+  background: transparent;
+}
+
+/* ─── Modal ──────────────────────────────────────────────────────────────── */
+.publishModalBody {
+  padding: 0;
+}
+
+.publishSuccessBox {
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.publishSuccessTitle {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #303030;
+}
+
+.publishSuccessSubtitle {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: #6d7175;
+}
+
+.publishUrlRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.publishUrlLabel {
+  display: block;
+  font-size: 11px;
+  color: #6d7175;
+  margin-bottom: 4px;
+}
+
+.publishUrlInput {
+  flex: 1;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #c9cccf;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #6d7175;
+  background: #f6f6f7;
+  outline: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.copyButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #c9cccf;
+  border-radius: 6px;
+  background: #ffffff;
+  cursor: pointer;
+  color: #6d7175;
+  transition: background 120ms;
+  flex-shrink: 0;
+}
+
+.copyButton:hover {
+  background: #f6f6f7;
+}
+
+.otherWaysTitle {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #303030;
+}
+
+.otherWaysSubtitle {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: #6d7175;
+}
+
+.stepsList {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.stepsList li {
+  font-size: 12px;
+  color: #303030;
+  line-height: 1.6;
+  margin-bottom: 2px;
+}
+
+.stepsList li strong {
+  font-weight: 600;
+}
