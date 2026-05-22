@@ -54,6 +54,14 @@ enum SubscriptionPlan {
   ENTERPRISE
 }
 
+enum BusinessType {
+  Retailer
+  Distributor
+  Manufacturer
+  Wholesaler
+  Other
+}
+
 model Session {
   id                  String    @id
   shop                String
@@ -99,52 +107,52 @@ model Merchant {
   createdAt             DateTime         @default(now())
   updatedAt             DateTime         @updatedAt
 
-  forms                 RegistrationForm[]
-  customers             B2bCustomer[]
-  emailTemplates        B2bEmailTemplate[]
-  mailLogs              MailLog[]
-  importBatches         ImportBatch[]
+  forms          RegistrationForm[]
+  customers      B2bCustomer[]
+  emailTemplates B2bEmailTemplate[]
+  mailLogs       MailLog[]
+  importBatches  ImportBatch[]
 
   @@index([isInstalled])
   @@index([subscriptionPlan])
 }
 
 model RegistrationForm {
-  id                 String        @id @default(cuid())
-  shop               String
-  merchant           Merchant      @relation(fields: [shop], references: [shop], onDelete: Cascade)
+  id       String   @id @default(cuid())
+  shop     String
+  merchant Merchant @relation(fields: [shop], references: [shop], onDelete: Cascade)
 
-  formName           String
-  title              String?
-  subTitle           String?
-  status             FormStatus    @default(INACTIVE)
-  published          Boolean       @default(false)
-  lastStatus         FormStatus?
-  template           FormTemplate  @default(BASIC)
+  formName   String
+  title      String?
+  subTitle   String?
+  status     FormStatus   @default(INACTIVE)
+  published  Boolean      @default(false)
+  lastStatus FormStatus?
+  template   FormTemplate @default(BASIC)
 
-  ctaButton          String        @default("Submit")
-  previousButton     String        @default("Previous")
-  nextButton         String        @default("Next")
-  submitMessage      String?
+  ctaButton      String  @default("Submit")
+  previousButton String  @default("Previous")
+  nextButton     String  @default("Next")
+  submitMessage  String?
 
-  handle             String
-  pageId             String?
+  handle String
+  pageId String?
 
-  approval           ApprovalMode  @default(MANUAL)
-  exemptTax          Boolean       @default(false)
-  autoTag            Boolean       @default(false)
-  customerTags       String[]      @default([])
+  approval     ApprovalMode @default(MANUAL)
+  exemptTax    Boolean      @default(false)
+  autoTag      Boolean      @default(false)
+  customerTags String[]     @default([])
 
-  questions          Json          @default("[]")
-  rules              Json          @default("[]")
-  appearanceSettings Json          @default("{}")
-  schemaVersion      Int           @default(1)
+  questions          Json @default("[]")
+  rules              Json @default("[]")
+  appearanceSettings Json @default("{}")
+  schemaVersion      Int  @default(1)
 
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  submissions        B2bCustomer[]
-  translations       FormTranslation[]
+  submissions  B2bCustomer[]
+  translations FormTranslation[]
 
   @@unique([shop, handle])
   @@index([shop, status])
@@ -153,33 +161,39 @@ model RegistrationForm {
 }
 
 model B2bCustomer {
-  id                String            @id @default(cuid())
-  shop              String
-  merchant          Merchant          @relation(fields: [shop], references: [shop], onDelete: Cascade)
+  id       String   @id @default(cuid())
+  shop     String
+  merchant Merchant @relation(fields: [shop], references: [shop], onDelete: Cascade)
 
-  email             String
-  phone             String?
-  firstName         String?
-  lastName          String?
-  company           String?
-  status            SubmissionStatus  @default(PENDING)
+  email     String
+  phone     String?
+  firstName String?
+  lastName  String?
+  company   String?
+  status    SubmissionStatus @default(PENDING)
 
-  answers           Json              @default("[]")
-  formSnapshot      Json              @default("{}")
-  schemaVersion     Int               @default(1)
+  address      String?
+  taxId        String?
+  country      String?
+  businessType BusinessType?
+  message      String?
+
+  answers       Json @default("[]")
+  formSnapshot  Json @default("{}")
+  schemaVersion Int  @default(1)
 
   shopifyCustomerId String?
 
-  formId            String?
-  form              RegistrationForm? @relation(fields: [formId], references: [id], onDelete: SetNull)
+  formId String?
+  form   RegistrationForm? @relation(fields: [formId], references: [id], onDelete: SetNull)
 
-  importBatchId     String?
-  importBatch       ImportBatch?      @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  importBatchId String?
+  importBatch   ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
 
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  mailLogs          MailLog[]
+  mailLogs MailLog[]
 
   @@unique([shop, email])
   @@unique([shop, phone])
@@ -191,45 +205,45 @@ model B2bCustomer {
 }
 
 model B2bEmailTemplate {
-  id            String            @id @default(cuid())
-  shop          String
-  merchant      Merchant          @relation(fields: [shop], references: [shop], onDelete: Cascade)
+  id       String   @id @default(cuid())
+  shop     String
+  merchant Merchant @relation(fields: [shop], references: [shop], onDelete: Cascade)
 
-  type          EmailTemplateType
-  toEmails      String[]          @default([])
-  ccEmails      String[]          @default([])
+  type     EmailTemplateType
+  toEmails String[]          @default([])
+  ccEmails String[]          @default([])
 
   subject       String
   bodyHtml      String
-  active        Boolean           @default(true)
-  schemaVersion Int              @default(1)
+  active        Boolean @default(true)
+  schemaVersion Int     @default(1)
 
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([shop, type])
   @@index([shop, active])
 }
 
 model FormTranslation {
-  id        String           @id @default(cuid())
-  formId    String
-  form      RegistrationForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  id     String           @id @default(cuid())
+  formId String
+  form   RegistrationForm @relation(fields: [formId], references: [id], onDelete: Cascade)
 
-  locale    String
-  data      Json             @default("{}")
+  locale String
+  data   Json   @default("{}")
 
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([formId, locale])
   @@index([locale])
 }
 
 model MailLog {
-  id           String            @id @default(cuid())
-  shop         String
-  merchant     Merchant          @relation(fields: [shop], references: [shop], onDelete: Cascade)
+  id       String   @id @default(cuid())
+  shop     String
+  merchant Merchant @relation(fields: [shop], references: [shop], onDelete: Cascade)
 
   templateType EmailTemplateType
   recipient    String
@@ -238,10 +252,10 @@ model MailLog {
   provider     String
   error        String?
 
-  customerId   String?
-  customer     B2bCustomer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerId String?
+  customer   B2bCustomer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
 
-  createdAt    DateTime          @default(now())
+  createdAt DateTime @default(now())
 
   @@index([shop, createdAt])
   @@index([customerId])
@@ -250,21 +264,21 @@ model MailLog {
 }
 
 model ImportBatch {
-  id            String       @id @default(cuid())
-  shop          String
-  merchant      Merchant     @relation(fields: [shop], references: [shop], onDelete: Cascade)
+  id       String   @id @default(cuid())
+  shop     String
+  merchant Merchant @relation(fields: [shop], references: [shop], onDelete: Cascade)
 
-  fileName      String
-  status        ImportStatus
-  total         Int
-  successCount  Int          @default(0)
-  failureCount  Int          @default(0)
-  errors        Json?
+  fileName     String
+  status       ImportStatus
+  total        Int
+  successCount Int          @default(0)
+  failureCount Int          @default(0)
+  errors       Json?
 
-  customers     B2bCustomer[]
+  customers B2bCustomer[]
 
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([shop, createdAt])
   @@index([status])

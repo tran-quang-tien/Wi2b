@@ -28,7 +28,6 @@ export function CustomerSearchBar({
       <div className="search-input-wrap">
         <SearchIcon />
         <input
-          autoFocus
           className="search-input"
           type="search"
           aria-label="Search customers"

@@ -77,6 +77,8 @@ export function CustomerTable({
   onBulkApprove,
   onBulkReject,
   onBulkDelete,
+  canBulkApprove,
+  canBulkReject,
 }: {
   customers: RegistrationRecord[];
   selectedIds: string[];
@@ -90,6 +92,8 @@ export function CustomerTable({
   onBulkApprove: () => void;
   onBulkReject: () => void;
   onBulkDelete: () => void;
+  canBulkApprove: boolean;
+  canBulkReject: boolean;
 }) {
   const allSelected =
     customers.length > 0 &&
@@ -122,7 +126,7 @@ export function CustomerTable({
                 <button
                   type="button"
                   className="customer-table-bulk-action"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !canBulkApprove}
                   onClick={onBulkApprove}
                 >
                   Approve
@@ -130,7 +134,7 @@ export function CustomerTable({
                 <button
                   type="button"
                   className="customer-table-bulk-action"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !canBulkReject}
                   onClick={onBulkReject}
                 >
                   Reject

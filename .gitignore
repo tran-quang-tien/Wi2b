@@ -1,5 +1,5 @@
 node_modules
-
+AGENTS.md
 # macOS
 .DS_Store
 
@@ -34,3 +34,4 @@ database.sqlite
 .cursor/
 .gemini/
 .mcp.json
+shopify.app.wi-b2b-app.toml

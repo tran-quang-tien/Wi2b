@@ -1,216 +1,434 @@
+import {
+  ApprovalMode,
+  BusinessType,
+  Prisma,
+  SubmissionStatus,
+} from "@prisma/client";
+
+import db from "../db.server";
 import type {
   RegistrationFormValues,
   RegistrationRecord,
   RegistrationStatus,
 } from "../components2/customer-management2/types";
+import { canTransitionRegistrationStatus } from "../components2/customer-management2/types";
 
-const seedRegistrations = (): RegistrationRecord[] => [
-  {
-    id: "reg-1001",
-    name: "Northwind Supplies",
-    email: "orders@northwind.example",
-    address: "53 Market Street, Seattle",
-    country: "United States",
-    taxId: "NW-20394",
-    businessType: "Distributor",
-    firstName: "Ava",
-    lastName: "Wilson",
-    phoneNumber: "+1 206 555 0134",
-    message: "Interested in wholesale pricing for seasonal inventory.",
-    createdAt: "2026-05-10T08:15:00.000Z",
-    status: "PENDING",
-  },
-  {
-    id: "reg-1002",
-    name: "Blue Ridge Retail",
-    email: "contact@blueridge.example",
-    address: "208 Cedar Avenue, Denver",
-    country: "United States",
-    taxId: "BR-77401",
-    businessType: "Retailer",
-    firstName: "Mason",
-    lastName: "Turner",
-    phoneNumber: "+1 303 555 0112",
-    message: "Need approval before our next buying cycle.",
-    createdAt: "2026-05-11T12:00:00.000Z",
-    status: "APPROVED",
-  },
-  {
-    id: "reg-1003",
-    name: "Canal Street Traders",
-    email: "hello@canalstreet.example",
-    address: "89 River Road, New York",
-    country: "United States",
-    taxId: "CS-10220",
-    businessType: "Wholesaler",
-    firstName: "Lena",
-    lastName: "Nguyen",
-    phoneNumber: "+1 917 555 0147",
-    message: "Looking to onboard three branch buyers.",
-    createdAt: "2026-05-12T09:30:00.000Z",
-    status: "REJECTED",
-  },
-  {
-    id: "reg-1004",
-    name: "Elm & Co.",
-    email: "buyers@elmco.example",
-    address: "14 Oak Street, Austin",
-    country: "United States",
-    taxId: "EC-22015",
-    businessType: "Reseller",
-    firstName: "Jules",
-    lastName: "Carter",
-    phoneNumber: "+1 512 555 0199",
-    message: "Need tax-exempt review for corporate purchases.",
-    createdAt: "2026-05-13T14:45:00.000Z",
-    status: "PENDING",
-  },
-  {
-    id: "reg-1005",
-    name: "Golden Peak Hospitality",
-    email: "procurement@goldenpeak.example",
-    address: "77 Summit Lane, Aspen",
-    country: "United States",
-    taxId: "GP-99301",
-    businessType: "Hospitality",
-    firstName: "Noah",
-    lastName: "Patel",
-    phoneNumber: "+1 970 555 0168",
-    message: "We are expanding to two new hotel locations.",
-    createdAt: "2026-05-14T16:20:00.000Z",
-    status: "APPROVED",
-  },
-  {
-    id: "reg-1006",
-    name: "Harborline Components",
-    email: "salesops@harborline.example",
-    address: "302 Dockside Blvd, Portland",
-    country: "United States",
-    taxId: "HC-51022",
-    businessType: "Manufacturer",
-    firstName: "Mia",
-    lastName: "Garcia",
-    phoneNumber: "+1 503 555 0170",
-    message: "Please confirm eligibility for recurring monthly orders.",
-    createdAt: "2026-05-15T11:10:00.000Z",
-    status: "PENDING",
-  },
-  {
-    id: "reg-1007",
-    name: "Ivy Wholesale Group",
-    email: "admin@ivygroup.example",
-    address: "125 Ivy Park, Chicago",
-    country: "United States",
-    taxId: "IW-61187",
-    businessType: "Distributor",
-    firstName: "Zoe",
-    lastName: "Martin",
-    phoneNumber: "+1 312 555 0108",
-    message: "Need account approval for regional purchasing managers.",
-    createdAt: "2026-05-16T07:50:00.000Z",
-    status: "PENDING",
-  },
-];
+type CustomerInput = {
+  shop: string;
+  values: RegistrationFormValues;
+  approvalMode?: ApprovalMode;
+  formId?: string;
+};
 
-let registrations = seedRegistrations();
+type UpdateStatusInput = {
+  id: string;
+  shop: string;
+  status: RegistrationStatus;
+};
 
-const sortByCreatedDesc = (items: RegistrationRecord[]) =>
-  [...items].sort(
-    (left, right) =>
-      new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
-  );
+type BulkUpdateStatusInput = {
+  ids: string[];
+  shop: string;
+  status: RegistrationStatus;
+};
 
-const buildRegistration = (
-  values: RegistrationFormValues,
-  overrides: Partial<RegistrationRecord> = {},
+type DeleteManyInput = {
+  ids: string[];
+  shop: string;
+};
+
+export class DuplicateCustomerError extends Error {
+  field: "email" | "phoneNumber";
+
+  constructor(field: "email" | "phoneNumber") {
+    super(
+      field === "email"
+        ? "A customer with this email already exists for this shop."
+        : "A customer with this phone number already exists for this shop.",
+    );
+    this.name = "DuplicateCustomerError";
+    this.field = field;
+  }
+}
+
+export class InvalidCustomerFieldError extends Error {
+  field: keyof Pick<RegistrationFormValues, "businessType">;
+
+  constructor(field: keyof Pick<RegistrationFormValues, "businessType">, message: string) {
+    super(message);
+    this.name = "InvalidCustomerFieldError";
+    this.field = field;
+  }
+}
+
+export class InvalidRegistrationStatusTransitionError extends Error {
+  from: RegistrationStatus;
+  to: RegistrationStatus;
+
+  constructor(from: RegistrationStatus, to: RegistrationStatus) {
+    super(`Cannot change registration status from ${from} to ${to}.`);
+    this.name = "InvalidRegistrationStatusTransitionError";
+    this.from = from;
+    this.to = to;
+  }
+}
+
+const ensureMerchant = async (shop: string) =>
+  db.merchant.upsert({
+    where: { shop },
+    update: {},
+    create: { shop },
+  });
+
+const normalizePhone = (phoneNumber: string) => {
+  const normalized = phoneNumber.trim();
+  return normalized.length > 0 ? normalized : null;
+};
+
+const BUSINESS_TYPES = new Set<string>(Object.values(BusinessType));
+
+const normalizeOptionalString = (value: string) => {
+  const normalized = value.trim();
+  return normalized.length > 0 ? normalized : null;
+};
+
+const normalizeBusinessType = (value: string): BusinessType | null => {
+  const normalized = value.trim();
+
+  if (!normalized) {
+    return null;
+  }
+
+  if (!BUSINESS_TYPES.has(normalized)) {
+    throw new InvalidCustomerFieldError(
+      "businessType",
+      "Please select a valid business type.",
+    );
+  }
+
+  return normalized as BusinessType;
+};
+
+const approvalModeToStatus = (
+  approvalMode: ApprovalMode,
+): SubmissionStatus =>
+  approvalMode === "AUTO" ? "APPROVED" : "PENDING";
+
+const resolveRegistrationStatus = async ({
+  shop,
+  approvalMode,
+  formId,
+}: {
+  shop: string;
+  approvalMode?: ApprovalMode;
+  formId?: string;
+}) => {
+  if (approvalMode && !formId) {
+    return {
+      formId: null,
+      status: approvalModeToStatus(approvalMode),
+    };
+  }
+
+  const form = formId
+    ? await db.registrationForm.findFirst({
+        where: { id: formId, shop },
+        select: { approval: true, id: true },
+      })
+    : null;
+
+  if (approvalMode) {
+    return {
+      formId: form?.id ?? null,
+      status: approvalModeToStatus(approvalMode),
+    };
+  }
+
+  if (!formId) {
+    return {
+      formId: null,
+      status: "PENDING" as SubmissionStatus,
+    };
+  }
+
+  return {
+    formId: form?.id ?? null,
+    status: approvalModeToStatus(form?.approval ?? "MANUAL"),
+  };
+};
+
+const buildDisplayName = (customer: {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  company: string | null;
+}) => {
+  const firstName = customer.firstName?.trim() ?? "";
+  const lastName = customer.lastName?.trim() ?? "";
+  const fullName = `${firstName} ${lastName}`.trim();
+
+  if (fullName) {
+    return fullName;
+  }
+
+  return customer.email;
+};
+
+const toRegistrationRecord = (
+  customer: {
+    id: string;
+    email: string;
+    phone: string | null;
+    firstName: string | null;
+    lastName: string | null;
+    company: string | null;
+    address: string | null;
+    taxId: string | null;
+    country: string | null;
+    businessType: BusinessType | null;
+    message: string | null;
+    status: string;
+    createdAt: Date;
+  },
 ): RegistrationRecord => ({
-  id: overrides.id ?? `reg-${Math.random().toString(36).slice(2, 10)}`,
-  createdAt: overrides.createdAt ?? new Date().toISOString(),
-  status: overrides.status ?? "PENDING",
-  ...values,
+  id: customer.id,
+  name: buildDisplayName(customer),
+  company: customer.company ?? "",
+  companyName: customer.company ?? "",
+  email: customer.email,
+  phone: customer.phone ?? "",
+  address: customer.address ?? "",
+  country: customer.country ?? "",
+  taxId: customer.taxId ?? "",
+  businessType: customer.businessType ?? "",
+  firstName: customer.firstName ?? "",
+  lastName: customer.lastName ?? "",
+  phoneNumber: customer.phone ?? "",
+  message: customer.message ?? "",
+  createdAt: customer.createdAt.toISOString(),
+  status: customer.status as RegistrationStatus,
 });
 
-export async function listRegistrations() {
-  return sortByCreatedDesc(registrations);
+const mapDuplicateError = (error: unknown): never => {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2002"
+  ) {
+    const targets = Array.isArray(error.meta?.target)
+      ? error.meta.target.map(String)
+      : [];
+
+    if (targets.includes("phone")) {
+      throw new DuplicateCustomerError("phoneNumber");
+    }
+
+    if (targets.includes("email")) {
+      throw new DuplicateCustomerError("email");
+    }
+
+    throw new DuplicateCustomerError("email");
+  }
+
+  throw error;
+};
+
+export async function listRegistrations(shop: string) {
+  await ensureMerchant(shop);
+
+  const customers = await db.b2bCustomer.findMany({
+    where: { shop },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return customers.map(toRegistrationRecord);
 }
 
-export async function getRegistrationById(id: string) {
-  return registrations.find((registration) => registration.id === id) ?? null;
+export async function getRegistrationById(id: string, shop: string) {
+  const customer = await db.b2bCustomer.findFirst({
+    where: { id, shop },
+  });
+
+  return customer ? toRegistrationRecord(customer) : null;
 }
 
-export async function createRegistration(values: RegistrationFormValues) {
-  const registration = buildRegistration(values);
-  registrations = [registration, ...registrations];
-  return registration;
+export async function createRegistration({
+  shop,
+  values,
+  approvalMode,
+  formId,
+}: CustomerInput) {
+  await ensureMerchant(shop);
+
+  try {
+    const resolvedRegistration = await resolveRegistrationStatus({
+      shop,
+      approvalMode,
+      formId,
+    });
+    const customer = await db.b2bCustomer.create({
+      data: {
+        shop,
+        email: values.email.trim(),
+        phone: normalizePhone(values.phoneNumber),
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        company: normalizeOptionalString(values.companyName),
+        address: normalizeOptionalString(values.address),
+        taxId: normalizeOptionalString(values.taxId),
+        country: normalizeOptionalString(values.country),
+        businessType: normalizeBusinessType(values.businessType),
+        message: normalizeOptionalString(values.message),
+        formId: resolvedRegistration.formId,
+        status: resolvedRegistration.status,
+        answers: {},
+        formSnapshot: {},
+        schemaVersion: 1,
+      },
+    });
+
+    return toRegistrationRecord(customer);
+  } catch (error) {
+    mapDuplicateError(error);
+  }
 }
 
 export async function updateRegistration(
   id: string,
-  values: RegistrationFormValues,
+  { shop, values }: CustomerInput,
 ) {
-  let updated: RegistrationRecord | null = null;
-
-  registrations = registrations.map((registration) => {
-    if (registration.id !== id) {
-      return registration;
-    }
-
-    updated = buildRegistration(values, {
-      id: registration.id,
-      createdAt: registration.createdAt,
-      status: registration.status,
+  try {
+    const customer = await db.b2bCustomer.updateMany({
+      where: { id, shop },
+      data: {
+        email: values.email.trim(),
+        phone: normalizePhone(values.phoneNumber),
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        company: normalizeOptionalString(values.companyName),
+        address: normalizeOptionalString(values.address),
+        taxId: normalizeOptionalString(values.taxId),
+        country: normalizeOptionalString(values.country),
+        businessType: normalizeBusinessType(values.businessType),
+        message: normalizeOptionalString(values.message),
+      },
     });
 
-    return updated;
-  });
-
-  return updated;
-}
-
-export async function updateRegistrationStatus(
-  id: string,
-  status: RegistrationStatus,
-) {
-  let updated: RegistrationRecord | null = null;
-
-  registrations = registrations.map((registration) => {
-    if (registration.id !== id) {
-      return registration;
+    if (customer.count === 0) {
+      return null;
     }
 
-    updated = { ...registration, status };
-    return updated;
+    return getRegistrationById(id, shop);
+  } catch (error) {
+    mapDuplicateError(error);
+  }
+}
+
+export async function updateRegistrationStatus({
+  id,
+  shop,
+  status,
+}: UpdateStatusInput) {
+  const currentCustomer = await db.b2bCustomer.findFirst({
+    where: { id, shop },
+    select: { status: true },
   });
 
-  return updated;
+  if (!currentCustomer) {
+    return null;
+  }
+
+  if (
+    !canTransitionRegistrationStatus(
+      currentCustomer.status as RegistrationStatus,
+      status,
+    )
+  ) {
+    throw new InvalidRegistrationStatusTransitionError(
+      currentCustomer.status as RegistrationStatus,
+      status,
+    );
+  }
+
+  const result = await db.b2bCustomer.updateMany({
+    where: { id, shop },
+    data: { status },
+  });
+
+  if (result.count === 0) {
+    return null;
+  }
+
+  return getRegistrationById(id, shop);
 }
 
-export async function bulkUpdateRegistrationStatus(
-  ids: string[],
-  status: RegistrationStatus,
-) {
-  const selected = new Set(ids);
+export async function bulkUpdateRegistrationStatus({
+  ids,
+  shop,
+  status,
+}: BulkUpdateStatusInput) {
+  if (!ids.length) {
+    return 0;
+  }
 
-  registrations = registrations.map((registration) =>
-    selected.has(registration.id)
-      ? { ...registration, status }
-      : registration,
+  const currentCustomers = await db.b2bCustomer.findMany({
+    where: {
+      shop,
+      id: { in: ids },
+    },
+    select: {
+      id: true,
+      status: true,
+    },
+  });
+
+  const invalidCustomer = currentCustomers.find(
+    (customer) =>
+      !canTransitionRegistrationStatus(
+        customer.status as RegistrationStatus,
+        status,
+      ),
   );
+
+  if (invalidCustomer) {
+    throw new InvalidRegistrationStatusTransitionError(
+      invalidCustomer.status as RegistrationStatus,
+      status,
+    );
+  }
+
+  const result = await db.b2bCustomer.updateMany({
+    where: {
+      shop,
+      id: { in: ids },
+    },
+    data: { status },
+  });
+
+  return result.count;
 }
 
-export async function deleteRegistrationFromApp(id: string) {
-  const existing = registrations.some((registration) => registration.id === id);
-  registrations = registrations.filter((registration) => registration.id !== id);
-  return existing;
+export async function deleteRegistrationFromApp(id: string, shop: string) {
+  const result = await db.b2bCustomer.deleteMany({
+    where: { id, shop },
+  });
+
+  return result.count > 0;
 }
 
-export async function deleteRegistrationsFromApp(ids: string[]) {
-  const selected = new Set(ids);
-  const removed = registrations.filter((registration) =>
-    selected.has(registration.id),
-  ).length;
-  registrations = registrations.filter(
-    (registration) => !selected.has(registration.id),
-  );
-  return removed;
+export async function deleteRegistrationsFromApp({
+  ids,
+  shop,
+}: DeleteManyInput) {
+  if (!ids.length) {
+    return 0;
+  }
+
+  const result = await db.b2bCustomer.deleteMany({
+    where: {
+      shop,
+      id: { in: ids },
+    },
+  });
+
+  return result.count;
 }

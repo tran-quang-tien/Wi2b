@@ -1,6 +1,11 @@
 import { useEffect } from "react";
 import { CustomerForm } from "./CustomerForm";
-import type { RegistrationFormValues } from "./types";
+import type {
+  RegistrationFormErrors,
+  RegistrationFormValues,
+} from "./types";
+import type { ComponentProps, ComponentType } from "react";
+import type { Form } from "react-router";
 
 function CloseIcon() {
   return (
@@ -18,15 +23,25 @@ function CloseIcon() {
 export function CustomerModal({
   mode,
   initialValues,
+  values,
+  errors,
   isSubmitting,
   onClose,
   onSave,
+  formAction,
+  formComponent,
+  hiddenFields,
 }: {
   mode: "add" | "edit";
   initialValues: RegistrationFormValues;
+  values?: RegistrationFormValues;
+  errors?: RegistrationFormErrors;
   isSubmitting?: boolean;
   onClose: () => void;
-  onSave: (values: RegistrationFormValues) => void;
+  onSave?: (values: RegistrationFormValues) => void;
+  formAction?: string;
+  formComponent?: ComponentType<ComponentProps<typeof Form>>;
+  hiddenFields?: Array<{ name: string; value: string }>;
 }) {
   useEffect(() => {
     if (typeof document === "undefined") {
@@ -73,19 +88,43 @@ export function CustomerModal({
 
         <CustomerForm
           variant="modal"
+          values={values}
           initialValues={initialValues}
+          errors={errors}
           submitLabel="Save"
           isSubmitting={isSubmitting}
-          visibleFieldKeys={[
-            "name",
-            "email",
-            "address",
-            "country",
-            "taxId",
-            "businessType",
-          ]}
+          visibleFieldKeys={
+            mode === "add"
+              ? [
+                  "companyName",
+                  "email",
+                  "address",
+                  "country",
+                  "taxId",
+                  "businessType",
+                  "firstName",
+                  "lastName",
+                  "phoneNumber",
+                  "message",
+                ]
+              : [
+                  "companyName",
+                  "email",
+                  "address",
+                  "country",
+                  "taxId",
+                  "businessType",
+                  "firstName",
+                  "lastName",
+                  "phoneNumber",
+                  "message",
+                ]
+          }
           onSubmit={onSave}
           onCancel={onClose}
+          formAction={formAction}
+          formComponent={formComponent}
+          hiddenFields={hiddenFields}
         />
       </div>
     </div>

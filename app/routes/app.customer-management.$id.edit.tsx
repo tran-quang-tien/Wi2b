@@ -15,6 +15,7 @@ import type {
   RegistrationFormValues,
 } from "../components2/customer-management2/types";
 import {
+  DuplicateCustomerError,
   getRegistrationById,
   updateRegistration,
 } from "../models2/customer-registration.server";
@@ -33,7 +34,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function parseFormValues(formData: FormData): RegistrationFormValues {
   return {
-    name: String(formData.get("name") ?? "").trim(),
+    companyName: String(formData.get("companyName") ?? "").trim(),
     email: String(formData.get("email") ?? "").trim(),
     address: String(formData.get("address") ?? "").trim(),
     country: String(formData.get("country") ?? "").trim(),
@@ -70,9 +71,9 @@ export const loader = async ({
   request,
   params,
 }: LoaderFunctionArgs): Promise<Response> => {
-  await authenticate.admin(request);
+  const { session } = await authenticate.admin(request);
 
-  const registration = await getRegistrationById(params.id ?? "");
+  const registration = await getRegistrationById(params.id ?? "", session.shop);
 
   if (!registration) {
     throw new Response("Registration not found", { status: 404 });
@@ -80,7 +81,7 @@ export const loader = async ({
 
   return Response.json({
     values: {
-      name: registration.name,
+      companyName: registration.company ?? "",
       email: registration.email,
       address: registration.address,
       country: registration.country,
@@ -88,7 +89,7 @@ export const loader = async ({
       businessType: registration.businessType,
       firstName: registration.firstName,
       lastName: registration.lastName,
-      phoneNumber: registration.phoneNumber,
+      phoneNumber: registration.phone ?? "",
       message: registration.message,
     },
   } satisfies LoaderData);
@@ -98,7 +99,7 @@ export const action = async ({
   request,
   params,
 }: ActionFunctionArgs): Promise<Response> => {
-  await authenticate.admin(request);
+  const { session } = await authenticate.admin(request);
 
   const formData = await request.formData();
   const values = parseFormValues(formData);
@@ -110,7 +111,28 @@ export const action = async ({
     });
   }
 
-  const updated = await updateRegistration(params.id ?? "", values);
+  let updated;
+
+  try {
+    updated = await updateRegistration(params.id ?? "", {
+      shop: session.shop,
+      values,
+    });
+  } catch (error) {
+    if (error instanceof DuplicateCustomerError) {
+      return Response.json(
+        {
+          errors: {
+            [error.field]: error.message,
+          },
+          values,
+        } satisfies ActionData,
+        { status: 400 },
+      );
+    }
+
+    throw error;
+  }
 
   if (!updated) {
     throw new Response("Registration not found", { status: 404 });
