@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import type {
   EmailTemplateDetail,
   EmailVariableGroup,
-} from "../email-template-definitions";
+} from "~/types/email.types";
 import { EmailEditor } from "./EmailEditor";
 import { VariablePanel } from "./VariablePanel";
 import styles from "./edit-email-page.module.css";

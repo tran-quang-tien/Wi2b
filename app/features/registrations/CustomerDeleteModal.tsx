@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
-import type { RegistrationRecord } from "../types";
+import type { RegistrationRecord } from "~/types/registration.types";
 
 export function CustomerDeleteModal({
   customer,

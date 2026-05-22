@@ -9,8 +9,8 @@ import { useAppBridge } from "@shopify/app-bridge-react";
 
 import { CustomerDeleteModal } from "./CustomerDeleteModal";
 import { CustomerModal } from "./CustomerModal";
-import { Pagination } from "../../../components/Pagination/Pagination";
-import { SearchBar } from "../../../components/SearchBar/SearchBar";
+import { Pagination } from "~/components/Pagination/Pagination";
+import { SearchBar } from "~/components/SearchBar/SearchBar";
 import {
   CustomerSortPopover,
   SearchToolbarButton,
@@ -22,8 +22,8 @@ import {
   type RegistrationFormValues,
   type RegistrationRecord,
   type RegistrationStatus,
-} from "../types";
-import { useCustomerManagementState } from "../hooks/useCustomerManagementState";
+} from "~/types/registration.types";
+import { useCustomerManagementState } from "~/hooks/useCustomerManagementState";
 import styles from "./registration-management.module.css";
 
 type ActionData = {
@@ -204,7 +204,7 @@ export function RegistrationManagementPage({
                 isOpen={isSortOpen}
                 sortBy={sortBy}
                 sortDirection={sortDirection}
-                onToggle={() => setIsSortOpen((current) => !current)}
+                onToggle={() => setIsSortOpen(!isSortOpen)}
                 onChange={handleSortChange}
               />
             </div>
@@ -230,7 +230,7 @@ export function RegistrationManagementPage({
                   isOpen={isSortOpen}
                   sortBy={sortBy}
                   sortDirection={sortDirection}
-                  onToggle={() => setIsSortOpen((current) => !current)}
+                  onToggle={() => setIsSortOpen(!isSortOpen)}
                   onChange={handleSortChange}
                 />
               </div>
@@ -262,8 +262,8 @@ export function RegistrationManagementPage({
         <Pagination
           page={currentPage}
           pageCount={pageCount}
-          onPrevious={() => setPage((current) => Math.max(1, current - 1))}
-          onNext={() => setPage((current) => Math.min(pageCount, current + 1))}
+          onPrevious={() => setPage(Math.max(1, currentPage - 1))}
+          onNext={() => setPage(Math.min(pageCount, currentPage + 1))}
         />
       </div>
 

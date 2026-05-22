@@ -1,4 +1,4 @@
-import { ValidationMessage } from "../../../components/ValidationMessage/ValidationMessage";
+import { ValidationMessage } from "~/components/ValidationMessage/ValidationMessage";
 import styles from "./edit-email-page.module.css";
 
 const toolbarActions = [

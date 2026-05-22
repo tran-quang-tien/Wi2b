@@ -1,10 +1,9 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 
-import { EditEmailPage } from "../features/emails/components/EditEmailPage";
-import { mockEmailVariableGroups } from "../features/emails/email-template-definitions";
-import { getEmailTemplateDetailByShop } from "../features/emails/services/email-template.service.server";
-import { authenticate } from "../shopify.server";
+import { authenticate } from "~/shopify.server";
+import { getEmailTemplateDetailByShop, mockEmailVariableGroups } from "~/services/email-template.service.server";
+import { EditEmailPage } from "~/features/emails/EditEmailPage";
 
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -34,3 +33,4 @@ export default function EditEmailRoute() {
 
   return <EditEmailPage template={template} variableGroups={variableGroups} />;
 }
+

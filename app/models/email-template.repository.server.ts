@@ -1,71 +1,5 @@
 import type { B2bEmailTemplate, Prisma } from "@prisma/client";
-
-import prisma from "../../../db.server";
-
-export async function findMerchantByShop(shop: string) {
-  return prisma.merchant.findUnique({
-    where: { shop },
-    select: {
-      id: true,
-      shop: true,
-      name: true,
-      email: true,
-      shopOwner: true,
-    },
-  });
-}
-
-export async function findSessionShops() {
-  return prisma.session.findMany({
-    select: {
-      shop: true,
-    },
-    distinct: ["shop"],
-    orderBy: {
-      shop: "asc",
-    },
-  });
-}
-
-export async function createMerchantSeedIfMissing(
-  shop: string,
-  data: {
-    name?: string | null;
-    email?: string | null;
-  },
-) {
-  return prisma.merchant.create({
-    data: {
-      shop,
-      isInstalled: true,
-      name: data.name ?? undefined,
-      email: data.email ?? undefined,
-    },
-    select: {
-      id: true,
-      shop: true,
-      name: true,
-      email: true,
-      shopOwner: true,
-    },
-  });
-}
-
-export async function findOrCreateMerchantByShop(
-  shop: string,
-  data: {
-    name?: string | null;
-    email?: string | null;
-  },
-) {
-  const existingMerchant = await findMerchantByShop(shop);
-
-  if (existingMerchant) {
-    return existingMerchant;
-  }
-
-  return createMerchantSeedIfMissing(shop, data);
-}
+import prisma from "~/db.server";
 
 export async function createEmailTemplateSeedIfMissing(
   template: Prisma.B2bEmailTemplateUncheckedCreateInput,
@@ -132,6 +66,39 @@ export async function updateEmailTemplateActiveByShopAndType(args: {
     select: {
       shop: true,
       type: true,
+      active: true,
+    },
+  });
+}
+
+export async function updateEmailTemplateByShopAndType(args: {
+  shop: string;
+  type: B2bEmailTemplate["type"];
+  subject: string;
+  bodyHtml: string;
+  toEmails?: string[];
+  ccEmails?: string[];
+}) {
+  return prisma.b2bEmailTemplate.update({
+    where: {
+      shop_type: {
+        shop: args.shop,
+        type: args.type,
+      },
+    },
+    data: {
+      subject: args.subject,
+      bodyHtml: args.bodyHtml,
+      toEmails: args.toEmails,
+      ccEmails: args.ccEmails,
+    },
+    select: {
+      shop: true,
+      type: true,
+      subject: true,
+      bodyHtml: true,
+      toEmails: true,
+      ccEmails: true,
       active: true,
     },
   });

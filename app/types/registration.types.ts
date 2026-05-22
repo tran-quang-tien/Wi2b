@@ -4,11 +4,13 @@ export const STATUS_FILTERS = [
   "APPROVED",
   "REJECTED",
 ] as const;
+
 export const REGISTRATION_STATUSES = [
   "PENDING",
   "APPROVED",
   "REJECTED",
 ] as const;
+
 export const SORT_FIELDS = ["NAME", "CREATED"] as const;
 export const SORT_DIRECTIONS = ["ASC", "DESC"] as const;
 

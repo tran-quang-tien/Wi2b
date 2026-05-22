@@ -1,80 +1,45 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { redirect, useActionData, useNavigation } from "react-router";
 
-import { CustomerForm } from "../features/registrations/components/CustomerForm";
-import {
-  EMPTY_REGISTRATION_FORM,
-  type RegistrationFormErrors,
-  type RegistrationFormValues,
-} from "../features/registrations/types";
-import { createRegistration } from "../features/registrations/services/customer-registration.service.server";
-import { authenticate } from "../shopify.server";
+import { authenticate } from "~/shopify.server";
+import { createRegistration } from "~/services/registration.service.server";
+import { CustomerForm } from "~/features/registrations/CustomerForm";
+import { CreateRegistrationSchema } from "~/types/registration.schema";
+import { EMPTY_REGISTRATION_FORM } from "~/types/registration.types";
+import type { RegistrationFormErrors, RegistrationFormValues } from "~/types/registration.types";
 
 type ActionData = {
   errors?: RegistrationFormErrors;
   values: RegistrationFormValues;
 };
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function parseFormValues(formData: FormData): RegistrationFormValues {
-  return {
-    name: String(formData.get("name") ?? "").trim(),
-    email: String(formData.get("email") ?? "").trim(),
-    address: String(formData.get("address") ?? "").trim(),
-    country: String(formData.get("country") ?? "").trim(),
-    taxId: String(formData.get("taxId") ?? "").trim(),
-    businessType: String(formData.get("businessType") ?? "").trim(),
-    firstName: String(formData.get("firstName") ?? "").trim(),
-    lastName: String(formData.get("lastName") ?? "").trim(),
-    phoneNumber: String(formData.get("phoneNumber") ?? "").trim(),
-    message: String(formData.get("message") ?? "").trim(),
-  };
-}
-
-function validate(values: RegistrationFormValues) {
-  const errors: RegistrationFormErrors = {};
-
-  if (!values.email) {
-    errors.email = "Email is required.";
-  } else if (!emailPattern.test(values.email)) {
-    errors.email = "Enter a valid email address.";
-  }
-
-  if (!values.firstName) {
-    errors.firstName = "First name is required.";
-  }
-
-  if (!values.lastName) {
-    errors.lastName = "Last name is required.";
-  }
-
-  return errors;
-}
-
-export const loader = async ({
-  request,
-}: LoaderFunctionArgs): Promise<null> => {
+export const loader = async ({ request }: LoaderFunctionArgs) => {
   await authenticate.admin(request);
   return null;
 };
 
-export const action = async ({
-  request,
-}: ActionFunctionArgs): Promise<Response> => {
-  await authenticate.admin(request);
+export const action = async ({ request }: ActionFunctionArgs) => {
+  const { session } = await authenticate.admin(request);
+  const shopId = session.shop;
 
   const formData = await request.formData();
-  const values = parseFormValues(formData);
-  const errors = validate(values);
+  const rawValues = Object.fromEntries(formData) as unknown as RegistrationFormValues;
+  const parsed = CreateRegistrationSchema.safeParse(rawValues);
 
-  if (Object.keys(errors).length > 0) {
-    return Response.json({ errors, values } satisfies ActionData, {
+  if (!parsed.success) {
+    const fieldErrors = parsed.error.flatten().fieldErrors;
+    const errors: RegistrationFormErrors = {};
+    for (const [key, messages] of Object.entries(fieldErrors)) {
+      if (messages && messages.length > 0) {
+        errors[key as keyof RegistrationFormValues] = messages[0];
+      }
+    }
+    return Response.json({ errors, values: rawValues } satisfies ActionData, {
       status: 400,
     });
   }
 
-  await createRegistration(values);
+  await createRegistration(shopId, parsed.data);
 
   return redirect(
     "/app/customer-management/registration-management?toast=created",
@@ -96,3 +61,4 @@ export default function CustomerManagementNewPage() {
     </s-page>
   );
 }
+

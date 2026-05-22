@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { CustomerForm } from "./CustomerForm";
-import type { RegistrationFormValues } from "../types";
+import type { RegistrationFormValues } from "~/types/registration.types";
 
 export function CustomerModal({
   mode,

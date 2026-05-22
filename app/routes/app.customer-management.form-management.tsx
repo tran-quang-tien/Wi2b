@@ -1,5 +1,5 @@
-import { CustomerManagementSectionShell } from "../components/CustomerManagementSectionShell";
-import { FormManagementPage } from "../features/forms/components/FormManagementPage";
+import { CustomerManagementSectionShell } from "~/layouts/CustomerManagementSectionShell";
+import { FormManagementPage } from "~/features/forms/FormManagementPage";
 
 export default function CustomerManagementFormRoute() {
   return (
@@ -8,3 +8,4 @@ export default function CustomerManagementFormRoute() {
     </CustomerManagementSectionShell>
   );
 }
+

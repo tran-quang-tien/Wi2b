@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Form, Link } from "react-router";
-import type { RegistrationFormErrors, RegistrationFormValues } from "../types";
-import { EMPTY_REGISTRATION_FORM } from "../types";
+import type { RegistrationFormErrors, RegistrationFormValues } from "~/types/registration.types";
+import { EMPTY_REGISTRATION_FORM } from "~/types/registration.types";
 import "./customer-management.css";
 
 type FormFieldKey = keyof RegistrationFormValues & string;

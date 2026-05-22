@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./customer-management.css";
-import { REGISTRATION_STATUSES, type RegistrationStatus } from "../types";
+import { REGISTRATION_STATUSES, type RegistrationStatus } from "~/types/registration.types";
 
 const labels: Record<RegistrationStatus, string> = {
   PENDING: "Pending",

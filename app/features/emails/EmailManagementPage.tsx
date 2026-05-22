@@ -3,7 +3,7 @@ import { useFetcher, useNavigate } from "react-router";
 import { useAppBridge } from "@shopify/app-bridge-react";
 
 import styles from "./email-management-page.module.css";
-import type { EmailTemplateItem } from "../email-template-definitions";
+import type { EmailTemplateItem } from "~/types/email.types";
 
 type EmailManagementPageProps = {
   templates: EmailTemplateItem[];
@@ -25,6 +25,10 @@ export function EmailManagementPage({ templates }: EmailManagementPageProps) {
   const [testEmail, setTestEmail] = useState("");
   const lastToggledIdRef = useRef<string | null>(null);
   const prevFetcherStateRef = useRef(fetcher.state);
+
+  useEffect(() => {
+    setTemplateItems(templates);
+  }, [templates]);
 
   const selectedTemplate = useMemo(() => {
     return templateItems.find((template) => template.id === selectedTemplateId);

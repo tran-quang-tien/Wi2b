@@ -1,4 +1,4 @@
-import { type SortBy, type SortDirection } from "../types";
+import { type SortBy, type SortDirection } from "~/types/registration.types";
 
 export function SearchToolbarButton({ onClick }: { onClick: () => void }) {
   return (

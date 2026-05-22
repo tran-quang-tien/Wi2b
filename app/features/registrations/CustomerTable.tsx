@@ -1,6 +1,6 @@
 import styles from "./registration-management.module.css";
 import { CustomerStatusSelect } from "./CustomerStatusSelect";
-import type { RegistrationRecord, RegistrationStatus } from "../types";
+import type { RegistrationRecord, RegistrationStatus } from "~/types/registration.types";
 
 export function CustomerTable({
   customers,
@@ -129,9 +129,9 @@ export function CustomerTable({
                   <td className={styles.statusCell}>
                     <div className={styles.statusCellInner}>
                       <CustomerStatusSelect
-                        value={customer.status}
-                        disabled={isSubmitting}
-                        onChange={(status) => onStatusChange(customer.id, status)}
+                         value={customer.status}
+                         disabled={isSubmitting}
+                         onChange={(status) => onStatusChange(customer.id, status)}
                       />
                     </div>
                   </td>

@@ -6,16 +6,14 @@ import {
   useNavigation,
 } from "react-router";
 
-import { CustomerForm } from "../features/registrations/components/CustomerForm";
-import type {
-  RegistrationFormErrors,
-  RegistrationFormValues,
-} from "../features/registrations/types";
+import { authenticate } from "~/shopify.server";
 import {
   getRegistrationById,
   updateRegistration,
-} from "../features/registrations/services/customer-registration.service.server";
-import { authenticate } from "../shopify.server";
+} from "~/services/registration.service.server";
+import { CustomerForm } from "~/features/registrations/CustomerForm";
+import { UpdateRegistrationSchema } from "~/types/registration.schema";
+import type { RegistrationFormErrors, RegistrationFormValues } from "~/types/registration.types";
 
 type LoaderData = {
   values: RegistrationFormValues;
@@ -26,54 +24,19 @@ type ActionData = {
   values: RegistrationFormValues;
 };
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function parseFormValues(formData: FormData): RegistrationFormValues {
-  return {
-    name: String(formData.get("name") ?? "").trim(),
-    email: String(formData.get("email") ?? "").trim(),
-    address: String(formData.get("address") ?? "").trim(),
-    country: String(formData.get("country") ?? "").trim(),
-    taxId: String(formData.get("taxId") ?? "").trim(),
-    businessType: String(formData.get("businessType") ?? "").trim(),
-    firstName: String(formData.get("firstName") ?? "").trim(),
-    lastName: String(formData.get("lastName") ?? "").trim(),
-    phoneNumber: String(formData.get("phoneNumber") ?? "").trim(),
-    message: String(formData.get("message") ?? "").trim(),
-  };
-}
-
-function validate(values: RegistrationFormValues) {
-  const errors: RegistrationFormErrors = {};
-
-  if (!values.email) {
-    errors.email = "Email is required.";
-  } else if (!emailPattern.test(values.email)) {
-    errors.email = "Enter a valid email address.";
-  }
-
-  if (!values.firstName) {
-    errors.firstName = "First name is required.";
-  }
-
-  if (!values.lastName) {
-    errors.lastName = "Last name is required.";
-  }
-
-  return errors;
-}
-
 export const loader = async ({
   request,
   params,
-}: LoaderFunctionArgs): Promise<Response> => {
-  await authenticate.admin(request);
+}: LoaderFunctionArgs) => {
+  const { session } = await authenticate.admin(request);
+  const shopId = session.shop;
+  const id = params.id;
 
-  const registration = await getRegistrationById(params.id ?? "");
-
-  if (!registration) {
-    throw new Response("Registration not found", { status: 404 });
+  if (!id) {
+    throw new Response("Registration ID is required", { status: 400 });
   }
+
+  const registration = await getRegistrationById(shopId, id);
 
   return Response.json({
     values: {
@@ -94,24 +57,33 @@ export const loader = async ({
 export const action = async ({
   request,
   params,
-}: ActionFunctionArgs): Promise<Response> => {
-  await authenticate.admin(request);
+}: ActionFunctionArgs) => {
+  const { session } = await authenticate.admin(request);
+  const shopId = session.shop;
+  const id = params.id;
+
+  if (!id) {
+    throw new Response("Registration ID is required", { status: 400 });
+  }
 
   const formData = await request.formData();
-  const values = parseFormValues(formData);
-  const errors = validate(values);
+  const rawValues = Object.fromEntries(formData) as unknown as RegistrationFormValues;
+  const parsed = UpdateRegistrationSchema.safeParse(rawValues);
 
-  if (Object.keys(errors).length > 0) {
-    return Response.json({ errors, values } satisfies ActionData, {
+  if (!parsed.success) {
+    const fieldErrors = parsed.error.flatten().fieldErrors;
+    const errors: RegistrationFormErrors = {};
+    for (const [key, messages] of Object.entries(fieldErrors)) {
+      if (messages && messages.length > 0) {
+        errors[key as keyof RegistrationFormValues] = messages[0];
+      }
+    }
+    return Response.json({ errors, values: rawValues } satisfies ActionData, {
       status: 400,
     });
   }
 
-  const updated = await updateRegistration(params.id ?? "", values);
-
-  if (!updated) {
-    throw new Response("Registration not found", { status: 404 });
-  }
+  await updateRegistration(shopId, id, parsed.data);
 
   return redirect(
     "/app/customer-management/registration-management?toast=updated",
@@ -134,3 +106,4 @@ export default function CustomerManagementEditPage() {
     </s-page>
   );
 }
+

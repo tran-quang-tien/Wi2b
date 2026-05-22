@@ -1,4 +1,4 @@
-import type { EmailVariableGroup } from "../email-template-definitions";
+import type { EmailVariableGroup } from "~/types/email.types";
 import styles from "./edit-email-page.module.css";
 
 type VariablePanelProps = {

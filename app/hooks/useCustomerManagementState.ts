@@ -9,7 +9,7 @@ import {
   type SortBy,
   type SortDirection,
   type StatusFilter,
-} from "../types";
+} from "~/types/registration.types";
 
 function sortCustomers(
   customers: RegistrationRecord[],

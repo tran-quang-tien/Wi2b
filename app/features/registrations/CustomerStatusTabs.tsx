@@ -3,7 +3,7 @@ import {
   STATUS_FILTERS,
   type RegistrationRecord,
   type StatusFilter,
-} from "../types";
+} from "~/types/registration.types";
 
 const labels: Record<StatusFilter, string> = {
   ALL: "All",
