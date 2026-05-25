@@ -6,7 +6,10 @@ import { createRegistration } from "~/services/registration.service.server";
 import { CustomerForm } from "~/features/registrations/CustomerForm";
 import { CreateRegistrationSchema } from "~/types/registration.schema";
 import { EMPTY_REGISTRATION_FORM } from "~/types/registration.types";
-import type { RegistrationFormErrors, RegistrationFormValues } from "~/types/registration.types";
+import type {
+  RegistrationFormErrors,
+  RegistrationFormValues,
+} from "~/types/registration.types";
 
 type ActionData = {
   errors?: RegistrationFormErrors;
@@ -23,7 +26,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const shopId = session.shop;
 
   const formData = await request.formData();
-  const rawValues = Object.fromEntries(formData) as unknown as RegistrationFormValues;
+  const rawValues = Object.fromEntries(
+    formData,
+  ) as unknown as RegistrationFormValues;
   const parsed = CreateRegistrationSchema.safeParse(rawValues);
 
   if (!parsed.success) {
@@ -61,4 +66,3 @@ export default function CustomerManagementNewPage() {
     </s-page>
   );
 }
-

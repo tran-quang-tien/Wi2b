@@ -13,7 +13,10 @@ import {
 } from "~/services/registration.service.server";
 import { CustomerForm } from "~/features/registrations/CustomerForm";
 import { UpdateRegistrationSchema } from "~/types/registration.schema";
-import type { RegistrationFormErrors, RegistrationFormValues } from "~/types/registration.types";
+import type {
+  RegistrationFormErrors,
+  RegistrationFormValues,
+} from "~/types/registration.types";
 
 type LoaderData = {
   values: RegistrationFormValues;
@@ -24,10 +27,7 @@ type ActionData = {
   values: RegistrationFormValues;
 };
 
-export const loader = async ({
-  request,
-  params,
-}: LoaderFunctionArgs) => {
+export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const shopId = session.shop;
   const id = params.id;
@@ -54,10 +54,7 @@ export const loader = async ({
   } satisfies LoaderData);
 };
 
-export const action = async ({
-  request,
-  params,
-}: ActionFunctionArgs) => {
+export const action = async ({ request, params }: ActionFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const shopId = session.shop;
   const id = params.id;
@@ -67,7 +64,9 @@ export const action = async ({
   }
 
   const formData = await request.formData();
-  const rawValues = Object.fromEntries(formData) as unknown as RegistrationFormValues;
+  const rawValues = Object.fromEntries(
+    formData,
+  ) as unknown as RegistrationFormValues;
   const parsed = UpdateRegistrationSchema.safeParse(rawValues);
 
   if (!parsed.success) {
@@ -106,4 +105,3 @@ export default function CustomerManagementEditPage() {
     </s-page>
   );
 }
-
