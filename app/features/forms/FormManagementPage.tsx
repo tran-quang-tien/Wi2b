@@ -1,9 +1,14 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
+import { useFetcher } from "react-router";
+
+import type { FormManagementForm } from "~/types/form.types";
 
 import styles from "./form-management-page.module.css";
 
 const FORM_URL = "https://thuhangbui.myshopify.com/pages/test";
+const PREVIEW_AUTO_SCROLL_DURATION_MS = 9000;
+const USER_SCROLL_PAUSE_MS = 1500;
 
 const STOREFRONT_STEPS = [
   {
@@ -48,12 +53,114 @@ const STOREFRONT_STEPS = [
   },
 ] as const;
 
-export function FormManagementPage() {
+type FormManagementActionData = {
+  editorUrl?: string;
+  ok: boolean;
+  requestId: string;
+  toast: string;
+  form?: FormManagementForm;
+};
+
+type FormManagementPageProps = {
+  form: FormManagementForm;
+};
+
+export function FormManagementPage({ form }: FormManagementPageProps) {
   const shopify = useAppBridge();
+  const editorFetcher = useFetcher<FormManagementActionData>();
+  const publicationFetcher = useFetcher<FormManagementActionData>();
   const [isActive, setIsActive] = useState(false);
+  const [isPublished, setIsPublished] = useState(form.published);
+  const autoScrollFrameRef = useRef<number | null>(null);
+  const autoScrollStartRef = useRef<number | null>(null);
+  const autoScrollFromRef = useRef(0);
+  const autoScrollToRef = useRef(0);
+  const userScrollPauseRef = useRef<number | null>(null);
+  const previewWrapperRef = useRef<HTMLDivElement>(null);
   const urlInputRef = useRef<HTMLInputElement>(null);
 
-  // Publish just opens the modal — no state change needed here
+  const stopPreviewAutoScroll = useCallback(() => {
+    if (autoScrollFrameRef.current !== null) {
+      window.cancelAnimationFrame(autoScrollFrameRef.current);
+      autoScrollFrameRef.current = null;
+    }
+
+    autoScrollStartRef.current = null;
+  }, []);
+
+  const startPreviewAutoScroll = useCallback(() => {
+    const previewWrapper = previewWrapperRef.current;
+    if (!previewWrapper) {
+      return;
+    }
+
+    stopPreviewAutoScroll();
+
+    const maxScrollTop =
+      previewWrapper.scrollHeight - previewWrapper.clientHeight;
+    if (maxScrollTop <= 0 || previewWrapper.scrollTop >= maxScrollTop) {
+      return;
+    }
+
+    autoScrollFromRef.current = previewWrapper.scrollTop;
+    autoScrollToRef.current = maxScrollTop;
+
+    const step = (timestamp: number) => {
+      if (!autoScrollStartRef.current) {
+        autoScrollStartRef.current = timestamp;
+      }
+
+      const elapsed = timestamp - autoScrollStartRef.current;
+      const progress = Math.min(elapsed / PREVIEW_AUTO_SCROLL_DURATION_MS, 1);
+      const distance = autoScrollToRef.current - autoScrollFromRef.current;
+
+      previewWrapper.scrollTop =
+        autoScrollFromRef.current + distance * progress;
+
+      if (progress < 1) {
+        autoScrollFrameRef.current = window.requestAnimationFrame(step);
+      } else {
+        stopPreviewAutoScroll();
+      }
+    };
+
+    autoScrollFrameRef.current = window.requestAnimationFrame(step);
+  }, [stopPreviewAutoScroll]);
+
+  const handlePreviewMouseEnter = () => {
+    startPreviewAutoScroll();
+  };
+
+  const handlePreviewMouseLeave = () => {
+    stopPreviewAutoScroll();
+  };
+
+  const handlePreviewWheel = () => {
+    stopPreviewAutoScroll();
+
+    if (userScrollPauseRef.current !== null) {
+      window.clearTimeout(userScrollPauseRef.current);
+    }
+
+    userScrollPauseRef.current = window.setTimeout(() => {
+      userScrollPauseRef.current = null;
+      if (previewWrapperRef.current?.matches(":hover")) {
+        startPreviewAutoScroll();
+      }
+    }, USER_SCROLL_PAUSE_MS);
+  };
+
+  const submitPublicationUpdate = (published: boolean) => {
+    setIsPublished(published);
+    publicationFetcher.submit(
+      {
+        intent: "update-publication",
+        published: String(published),
+      },
+      { method: "post" }
+    );
+  };
+
   const handleToggleActive = () => {
     const next = !isActive;
     setIsActive(next);
@@ -73,6 +180,62 @@ export function FormManagementPage() {
     }
   };
 
+  const handleOpenFullScreenEditor = () => {
+    editorFetcher.submit(
+      {
+        intent: "create-fullscreen-editor-link",
+        formId: form.id,
+        helper: "1",
+      },
+      { method: "post" },
+    );
+  };
+
+  useEffect(() => {
+    return () => {
+      stopPreviewAutoScroll();
+      if (userScrollPauseRef.current !== null) {
+        window.clearTimeout(userScrollPauseRef.current);
+      }
+    };
+  }, [stopPreviewAutoScroll]);
+
+  useEffect(() => {
+    if (!publicationFetcher.data) {
+      return;
+    }
+
+    if (publicationFetcher.data.form) {
+      setIsPublished(publicationFetcher.data.form.published);
+    } else if (!publicationFetcher.data.ok) {
+      setIsPublished(form.published);
+    }
+
+    shopify.toast.show(publicationFetcher.data.toast);
+  }, [form.published, publicationFetcher.data, shopify]);
+
+  useEffect(() => {
+    if (!editorFetcher.data) {
+      return;
+    }
+
+    if (!editorFetcher.data.ok || !editorFetcher.data.editorUrl) {
+      shopify.toast.show(editorFetcher.data.toast);
+      return;
+    }
+
+    const link = document.createElement("a");
+    link.href = editorFetcher.data.editorUrl;
+    link.target = "_top";
+    link.rel = "noopener noreferrer";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }, [editorFetcher.data, shopify]);
+
+  const isOpeningEditor = editorFetcher.state !== "idle";
+  const isUpdatingPublication = publicationFetcher.state !== "idle";
+
   return (
     <>
       <div className={styles.formCard}>
@@ -82,10 +245,17 @@ export function FormManagementPage() {
           <div className={styles.headerActions}>
             <s-button
               variant="secondary"
-              command="--show"
-              commandFor="publish-form-modal"
+              {...(!isPublished
+                ? {
+                    command: "--show",
+                    commandFor: "publish-form-modal",
+                  }
+                : {})}
+              loading={isUpdatingPublication ? true : undefined}
+              disabled={isUpdatingPublication ? true : undefined}
+              onClick={() => submitPublicationUpdate(!isPublished)}
             >
-              Publish
+              {isPublished ? "Unpublish" : "Publish"}
             </s-button>
             <s-button variant="secondary" onClick={handleToggleActive}>
               {isActive ? "Deactivate" : "Activate"}
@@ -94,7 +264,13 @@ export function FormManagementPage() {
         </div>
 
         {/* Scrollable form preview */}
-        <div className={styles.previewWrapper}>
+        <div
+          ref={previewWrapperRef}
+          className={styles.previewWrapper}
+          onMouseEnter={handlePreviewMouseEnter}
+          onMouseLeave={handlePreviewMouseLeave}
+          onWheel={handlePreviewWheel}
+        >
           <div className={styles.formPreview}>
             <h2 className={styles.formHeading}>Wholesale Registration Form</h2>
             <p className={styles.formSubtitle}>
@@ -261,6 +437,9 @@ export function FormManagementPage() {
             icon="edit"
             variant="primary"
             accessibilityLabel="Edit form"
+            loading={isOpeningEditor ? true : undefined}
+            disabled={isOpeningEditor ? true : undefined}
+            onClick={handleOpenFullScreenEditor}
           />
         </div>
       </div>
